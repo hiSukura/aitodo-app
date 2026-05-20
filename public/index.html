@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>黄裕 · AI 智能待办中心</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Noto Sans SC', 'sans-serif'] },
+          colors: {
+            primary: '#3b82f6', danger: '#ef4444', warning: '#f59e0b',
+            success: '#10b981', info: '#6366f1', slate: { 850: '#172033' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Noto Sans SC', sans-serif; background: linear-gradient(135deg, #f0f4f8 0%, #e2e8f0 100%); min-height: 100vh; }
+    .glass { background: rgba(255,255,255,0.95); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.5); }
+    .row-hover { transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
+    .row-hover:hover { background: #f8fafc; transform: translateX(6px); box-shadow: -4px 0 0 #3b82f6; }
+    .tab-active { background: #3b82f6; color: white; box-shadow: 0 4px 12px rgba(59,130,246,0.3); }
+    .upload-zone { border: 2px dashed #cbd5e1; transition: all 0.3s; background: #f8fafc; }
+    .upload-zone:hover, .upload-zone.dragover { border-color: #3b82f6; background: #eff6ff; transform: scale(1.01); }
+    .ai-glow { position: relative; overflow: hidden; }
+    .ai-glow::after { content:''; position: absolute; top:0; left:-100%; width:50%; height:100%; background: linear-gradient(90deg, transparent, rgba(59,130,246,0.15), transparent); animation: scan 2s infinite; }
+    @keyframes scan { 0% { left:-100%} 100% { left:200%} }
+    @keyframes fadeUp { from { opacity:0; transform: translateY(12px);} to { opacity:1; transform: translateY(0);} }
+    .anim-fade { animation: fadeUp 0.4s ease-out forwards; }
+    .status-urgent { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+    .status-today { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
+    .status-follow { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+    .status-pending { background: #f3f4f6; color: #374151; border: 1px solid #e5e7eb; }
+    .status-done { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+    .filter-btn { transition: all 0.2s; }
+    .filter-btn:hover { transform: translateY(-1px); }
+    .filter-btn.active { background: #3b82f6; color: white; box-shadow: 0 2px 8px rgba(59,130,246,0.3); }
+    .modal-bg { background: rgba(0,0,0,0.4); backdrop-filter: blur(4px); }
+    .toast { animation: slideIn 0.3s ease-out; }
+    @keyframes slideIn { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    .ai-card { border-left: 4px solid #3b82f6; }
+    .progress-ring { transition: stroke-dashoffset 0.5s ease; }
+  </style>
+</head>
+<body class="font-sans text-gray-800">
+
+<!-- Toast 容器 -->
+<div id="toastContainer" class="fixed top-4 right-4 z-50 space-y-2"></div>
+
+<!-- 主布局 -->
+<div class="max-w-7xl mx-auto p-4 md:p-6">
+
+  <!-- 顶部标题栏 -->
+  <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+      <h1 class="text-2xl md:text-3xl font-bold text-slate-800">
+        <span class="text-primary">AI</span> 智能待办中心
+      </h1>
+      <p class="text-sm text-slate-500 mt-1">黄裕 · 品牌域产品部 · 智谱AI驱动</p>
+    </div>
+    <div class="flex items-center gap-3">
+      <span id="aiStatusBadge" class="px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-500">
+        🤖 AI状态检测中...
+      </span>
+      <span class="text-xs text-slate-400" id="currentTime"></span>
+    </div>
+  </header>
+
+  <!-- 统计卡片 -->
+  <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6" id="statsCards">
+    <div class="glass rounded-xl p-4 text-center cursor-pointer filter-btn" data-filter="urgent" onclick="setFilter('urgent')">
+      <div class="text-2xl mb-1">🔴</div>
+      <div class="text-2xl font-bold text-red-600" id="statUrgent">0</div>
+      <div class="text-xs text-slate-500">紧急/逾期</div>
+    </div>
+    <div class="glass rounded-xl p-4 text-center cursor-pointer filter-btn" data-filter="today" onclick="setFilter('today')">
+      <div class="text-2xl mb-1">⏰</div>
+      <div class="text-2xl font-bold text-blue-600" id="statToday">0</div>
+      <div class="text-xs text-slate-500">今日待办</div>
+    </div>
+    <div class="glass rounded-xl p-4 text-center cursor-pointer filter-btn" data-filter="follow" onclick="setFilter('follow')">
+      <div class="text-2xl mb-1">🟡</div>
+      <div class="text-2xl font-bold text-amber-600" id="statFollow">0</div>
+      <div class="text-xs text-slate-500">跟进中</div>
+    </div>
+    <div class="glass rounded-xl p-4 text-center cursor-pointer filter-btn" data-filter="pending" onclick="setFilter('pending')">
+      <div class="text-2xl mb-1">⚪</div>
+      <div class="text-2xl font-bold text-slate-600" id="statPending">0</div>
+      <div class="text-xs text-slate-500">待执行</div>
+    </div>
+    <div class="glass rounded-xl p-4 text-center cursor-pointer filter-btn" data-filter="done" onclick="setFilter('done')">
+      <div class="text-2xl mb-1">🟢</div>
+      <div class="text-2xl font-bold text-emerald-600" id="statDone">0</div>
+      <div class="text-xs text-slate-500">已完成</div>
+    </div>
+  </div>
+
+  <!-- Tab 导航 -->
+  <div class="flex gap-2 mb-4 overflow-x-auto pb-1">
+    <button onclick="switchTab('list')" id="tabList" class="tab-active px-5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-all">
+      📋 待办列表
+    </button>
+    <button onclick="switchTab('ai')" id="tabAi" class="px-5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap bg-white text-slate-600 border border-slate-200 transition-all hover:border-primary">
+      🤖 AI 智能录入
+    </button>
+    <button onclick="switchTab('summary')" id="tabSummary" class="px-5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap bg-white text-slate-600 border border-slate-200 transition-all hover:border-primary">
+      📊 AI 周报
+    </button>
+  </div>
+
+  <!-- ========== 待办列表页 ========== -->
+  <div id="pageList">
+    <!-- 筛选 + 操作栏 -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-4">
+      <div class="flex gap-2 flex-wrap">
+        <button onclick="setFilter('all')" class="filter-btn active px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600" data-filter="all">全部</button>
+        <button onclick="setFilter('urgent')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600" data-filter="urgent">🔴 紧急</button>
+        <button onclick="setFilter('today')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600" data-filter="today">⏰ 今日</button>
+        <button onclick="setFilter('follow')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600" data-filter="follow">🟡 跟进</button>
+        <button onclick="setFilter('pending')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600" data-filter="pending">⚪ 待执行</button>
+        <button onclick="setFilter('done')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600" data-filter="done">🟢 已完成</button>
+      </div>
+      <button onclick="openAddModal()" class="px-4 py-2 bg-primary text-white rounded-xl text-sm font-medium hover:bg-blue-600 transition shadow-md shadow-blue-200">
+        + 新增待办
+      </button>
+    </div>
+
+    <!-- 任务表格 -->
+    <div class="glass rounded-2xl shadow-lg overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200">
+              <th class="px-4 py-3 text-xs font-semibold text-slate-500 w-12">#</th>
+              <th class="px-4 py-3 text-xs font-semibold text-slate-500 w-24">时间</th>
+              <th class="px-4 py-3 text-xs font-semibold text-slate-500">事项</th>
+              <th class="px-4 py-3 text-xs font-semibold text-slate-500 w-24 text-center">状态</th>
+              <th class="px-4 py-3 text-xs font-semibold text-slate-500 w-20 text-center">来源</th>
+              <th class="px-4 py-3 text-xs font-semibold text-slate-500 w-32 text-center">操作</th>
+            </tr>
+          </thead>
+          <tbody id="taskTableBody" class="divide-y divide-slate-100">
+            <tr><td colspan="6" class="px-4 py-12 text-center text-slate-400">加载中...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== AI 智能录入页 ========== -->
+  <div id="pageAi" class="hidden">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+      <!-- 输入区 -->
+      <div class="space-y-4">
+        <!-- 文本输入 -->
+        <div class="glass rounded-2xl p-5 shadow-sm">
+          <h3 class="font-bold text-slate-800 mb-3">📝 粘贴对话 / 会议纪要</h3>
+          <textarea id="aiTextInput" rows="8" placeholder="粘贴聊天记录、会议纪要、工作消息等...&#10;&#10;例如：&#10;王忠：记得5月底前把问题归母文档目录建好&#10;黄裕：收到，还有喜胜的数据查询卡顿问题要盯一下"
+            class="w-full p-3 border border-slate-200 rounded-xl text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"></textarea>
+          <button onclick="extractFromText()" id="btnExtractText"
+            class="mt-3 w-full py-2.5 bg-primary text-white rounded-xl text-sm font-medium hover:bg-blue-600 transition flex items-center justify-center gap-2">
+            <span>🤖 AI 提取待办</span>
+          </button>
+        </div>
+
+        <!-- 图片输入 -->
+        <div class="glass rounded-2xl p-5 shadow-sm">
+          <h3 class="font-bold text-slate-800 mb-3">📸 上传截图识别</h3>
+          <div id="uploadZone" class="upload-zone rounded-xl p-8 text-center cursor-pointer" 
+               onclick="document.getElementById('fileInput').click()"
+               ondragover="event.preventDefault(); this.classList.add('dragover')"
+               ondragleave="this.classList.remove('dragover')"
+               ondrop="handleDrop(event)">
+            <div class="text-3xl mb-2">📷</div>
+            <div class="text-sm text-slate-500">点击上传或拖拽图片到这里</div>
+            <div class="text-xs text-slate-400 mt-1">支持粘贴截图 (Ctrl+V)，支持 PNG/JPG</div>
+          </div>
+          <input type="file" id="fileInput" accept="image/*" class="hidden" onchange="handleFileSelect(event)">
+          <div id="imagePreview" class="hidden mt-3 relative">
+            <img id="previewImg" class="w-full max-h-48 object-contain rounded-xl border border-slate-200">
+            <button onclick="clearImage()" class="absolute top-2 right-2 w-6 h-6 bg-red-500 text-white rounded-full text-xs hover:bg-red-600">✕</button>
+          </div>
+          <button onclick="extractFromImage()" id="btnExtractImage" disabled
+            class="mt-3 w-full py-2.5 bg-slate-300 text-slate-500 rounded-xl text-sm font-medium transition flex items-center justify-center gap-2 cursor-not-allowed">
+            <span>🤖 AI 识别截图</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 结果区 -->
+      <div class="glass rounded-2xl p-5 shadow-sm">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="font-bold text-slate-800">🎯 AI 提取结果</h3>
+          <button onclick="addAllAiResults()" id="btnAddAll" class="hidden px-4 py-1.5 bg-emerald-500 text-white rounded-lg text-xs font-medium hover:bg-emerald-600 transition">
+            ✅ 全部添加
+          </button>
+        </div>
+        <div id="aiResults" class="space-y-3">
+          <div class="text-center text-slate-400 py-16">
+            <div class="text-4xl mb-3">✨</div>
+            <div>在左侧输入文本或上传截图</div>
+            <div class="text-xs mt-1">AI 将自动提取待办事项</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== AI 周报页 ========== -->
+  <div id="pageSummary" class="hidden">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-1 space-y-4">
+        <button onclick="generateSummary()" id="btnSummary"
+          class="w-full py-3 bg-slate-800 text-white rounded-xl font-bold hover:bg-slate-900 transition flex items-center justify-center gap-2">
+          🔄 生成 AI 周报
+        </button>
+        <div class="glass rounded-xl p-4 text-sm text-slate-600">
+          <div class="font-bold mb-2">📊 当前数据概览</div>
+          <div id="summaryStats" class="space-y-1 text-xs"></div>
+        </div>
+      </div>
+      <div class="lg:col-span-2 glass rounded-2xl p-6 shadow-sm min-h-[500px]">
+        <div id="summaryContent">
+          <div class="text-center text-slate-400 py-20">
+            <div class="text-4xl mb-3">📊</div>
+            <div>点击「生成 AI 周报」</div>
+            <div class="text-xs mt-1">AI 将分析任务数据，生成周报与风险预警</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- 新增/编辑任务 Modal -->
+<div id="taskModal" class="hidden fixed inset-0 z-40 modal-bg flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 anim-fade">
+    <div class="flex justify-between items-center mb-5">
+      <h3 class="text-lg font-bold text-slate-800" id="modalTitle">新增待办</h3>
+      <button onclick="closeModal()" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-100 text-slate-400">✕</button>
+    </div>
+    <input type="hidden" id="editTaskId">
+    <div class="space-y-4">
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">事项标题</label>
+        <input type="text" id="inputTitle" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" placeholder="请输入待办事项">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">截止时间</label>
+          <input type="text" id="inputTime" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" placeholder="如 5/20、本周五">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">状态</label>
+          <select id="inputStatus" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
+            <option value="pending">⚪ 待执行</option>
+            <option value="follow">🟡 跟进中</option>
+            <option value="today">⏰ 今日待办</option>
+            <option value="urgent">🔴 紧急/逾期</option>
+            <option value="done">🟢 已完成</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">标签</label>
+        <input type="text" id="inputTags" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" placeholder="如 大数据引擎,PRD,助理">
+      </div>
+      <button onclick="saveTask()" class="w-full py-2.5 bg-primary text-white rounded-xl text-sm font-medium hover:bg-blue-600 transition">
+        保存
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== 全局变量 ==========
+const API_BASE = '/api';
+let allTasks = [];
+let currentFilter = 'all';
+let currentTab = 'list';
+let aiResults = [];
+let selectedImageBase64 = null;
+let selectedImageMime = null;
+
+// ========== 工具函数 ==========
+function showToast(message, type = 'success') {
+  const container = document.getElementById('toastContainer');
+  const colors = { success: 'bg-emerald-500', error: 'bg-red-500', info: 'bg-blue-500', warning: 'bg-amber-500' };
+  const div = document.createElement('div');
+  div.className = `toast ${colors[type]} text-white px-4 py-2.5 rounded-xl text-sm font-medium shadow-lg`;
+  div.textContent = message;
+  container.appendChild(div);
+  setTimeout(() => div.remove(), 3000);
+}
+
+function statusLabel(status) {
+  const map = {
+    urgent: { cls: 'status-urgent', icon: '🔴', label: '紧急' },
+    today: { cls: 'status-today', icon: '⏰', label: '今日' },
+    follow: { cls: 'status-follow', icon: '🟡', label: '跟进' },
+    pending: { cls: 'status-pending', icon: '⚪', label: '待执行' },
+    done: { cls: 'status-done', icon: '🟢', label: '已完成' },
+  };
+  return map[status] || map.pending;
+}
+
+function sourceLabel(source) {
+  const map = { manual: '✍️', ai: '🤖', import: '📥' };
+  return map[source] || '✍️';
+}
+
+// ========== 时间显示 ==========
+function updateTime() {
+  const now = new Date();
+  const str = now.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  document.getElementById('currentTime').textContent = str;
+}
+setInterval(updateTime, 30000);
+updateTime();
+
+// ========== API 调用 ==========
+async function apiGet(path) {
+  const res = await fetch(`${API_BASE}${path}`);
+  return res.json();
+}
+
+async function apiPost(path, body, isFormData = false) {
+  const opts = { method: 'POST' };
+  if (isFormData) {
+    opts.body = body;
+  } else {
+    opts.headers = { 'Content-Type': 'application/json' };
+    opts.body = JSON.stringify(body);
+  }
+  const res = await fetch(`${API_BASE}${path}`, opts);
+  return res.json();
+}
+
+async function apiPut(path, body) {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  return res.json();
+}
+
+async function apiDelete(path) {
+  const res = await fetch(`${API_BASE}${path}`, { method: 'DELETE' });
+  return res.json();
+}
+
+// ========== 数据加载 ==========
+async function loadTasks() {
+  try {
+    const data = await apiGet('/tasks');
+    if (data.success) {
+      allTasks = data.tasks;
+      renderTasks();
+      updateStats();
+    }
+  } catch (err) {
+    showToast('加载任务失败: ' + err.message, 'error');
+  }
+}
+
+function updateStats() {
+  const stats = { urgent: 0, today: 0, follow: 0, pending: 0, done: 0 };
+  allTasks.forEach(t => {
+    if (stats.hasOwnProperty(t.status)) stats[t.status]++;
+  });
+  document.getElementById('statUrgent').textContent = stats.urgent;
+  document.getElementById('statToday').textContent = stats.today;
+  document.getElementById('statFollow').textContent = stats.follow;
+  document.getElementById('statPending').textContent = stats.pending;
+  document.getElementById('statDone').textContent = stats.done;
+
+  // 周报页统计
+  const total = allTasks.length;
+  const done = stats.done;
+  const rate = total > 0 ? Math.round((done / total) * 100) : 0;
+  document.getElementById('summaryStats').innerHTML = `
+    <div class="flex justify-between"><span>总任务数</span><span class="font-bold">${total}</span></div>
+    <div class="flex justify-between"><span>已完成</span><span class="font-bold text-emerald-600">${done}</span></div>
+    <div class="flex justify-between"><span>完成率</span><span class="font-bold text-primary">${rate}%</span></div>
+    <div class="flex justify-between"><span>紧急/逾期</span><span class="font-bold text-red-600">${stats.urgent}</span></div>
+    <div class="flex justify-between"><span>跟进中</span><span class="font-bold text-amber-600">${stats.follow}</span></div>
+  `;
+}
+
+function renderTasks() {
+  const tbody = document.getElementById('taskTableBody');
+  let filtered = currentFilter === 'all' ? allTasks : allTasks.filter(t => t.status === currentFilter);
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-12 text-center text-slate-400">
+      <div class="text-3xl mb-2">${currentFilter === 'all' ? '📭' : '🔍'}</div>
+      <div>${currentFilter === 'all' ? '暂无待办事项' : '该分类下暂无任务'}</div>
+    </td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map((t, i) => {
+    const s = statusLabel(t.status);
+    return `<tr class="row-hover">
+      <td class="px-4 py-3 text-xs text-slate-400">${i + 1}</td>
+      <td class="px-4 py-3 text-xs text-slate-500">${t.time || '-'}</td>
+      <td class="px-4 py-3 text-sm">
+        <span class="${t.status === 'done' ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHtml(t.title)}</span>
+        ${t.tags ? `<span class="ml-2 text-xs text-slate-400">#${escapeHtml(t.tags)}</span>` : ''}
+      </td>
+      <td class="px-4 py-3 text-center">
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${s.cls}">
+          ${s.icon} ${s.label}
+        </span>
+      </td>
+      <td class="px-4 py-3 text-center text-xs">${sourceLabel(t.source)}</td>
+      <td class="px-4 py-3 text-center">
+        <div class="flex items-center justify-center gap-1">
+          ${t.status !== 'done' ? `<button onclick="markDone(${t.id})" class="px-2 py-1 text-xs rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 transition" title="标记完成">✓</button>` : `<button onclick="markUndone(${t.id})" class="px-2 py-1 text-xs rounded-lg bg-slate-50 text-slate-500 hover:bg-slate-100 transition" title="重新打开">↩</button>`}
+          <button onclick="editTask(${t.id})" class="px-2 py-1 text-xs rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition" title="编辑">✎</button>
+          <button onclick="deleteTask(${t.id})" class="px-2 py-1 text-xs rounded-lg bg-red-50 text-red-500 hover:bg-red-100 transition" title="删除">✕</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ========== 筛选 ==========
+function setFilter(filter) {
+  currentFilter = filter;
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.filter === filter);
+  });
+  renderTasks();
+}
+
+// ========== Tab 切换 ==========
+function switchTab(tab) {
+  currentTab = tab;
+  ['list', 'ai', 'summary'].forEach(t => {
+    document.getElementById(`page${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.toggle('hidden', t !== tab);
+    const tabBtn = document.getElementById(`tab${t.charAt(0).toUpperCase() + t.slice(1)}`);
+    if (t === tab) {
+      tabBtn.className = 'tab-active px-5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-all';
+    } else {
+      tabBtn.className = 'px-5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap bg-white text-slate-600 border border-slate-200 transition-all hover:border-primary';
+    }
+  });
+}
+
+// ========== 任务 CRUD ==========
+function openAddModal() {
+  document.getElementById('modalTitle').textContent = '新增待办';
+  document.getElementById('editTaskId').value = '';
+  document.getElementById('inputTitle').value = '';
+  document.getElementById('inputTime').value = '';
+  document.getElementById('inputStatus').value = 'pending';
+  document.getElementById('inputTags').value = '';
+  document.getElementById('taskModal').classList.remove('hidden');
+}
+
+function editTask(id) {
+  const task = allTasks.find(t => t.id === id);
+  if (!task) return;
+  document.getElementById('modalTitle').textContent = '编辑待办';
+  document.getElementById('editTaskId').value = id;
+  document.getElementById('inputTitle').value = task.title;
+  document.getElementById('inputTime').value = task.time || '';
+  document.getElementById('inputStatus').value = task.status;
+  document.getElementById('inputTags').value = task.tags || '';
+  document.getElementById('taskModal').classList.remove('hidden');
+}
+
+function closeModal() {
+  document.getElementById('taskModal').classList.add('hidden');
+}
+
+async function saveTask() {
+  const id = document.getElementById('editTaskId').value;
+  const title = document.getElementById('inputTitle').value.trim();
+  if (!title) { showToast('请输入事项标题', 'warning'); return; }
+
+  const data = {
+    title,
+    time: document.getElementById('inputTime').value.trim(),
+    status: document.getElementById('inputStatus').value,
+    tags: document.getElementById('inputTags').value.trim()
+  };
+
+  try {
+    let result;
+    if (id) {
+      result = await apiPut(`/tasks/${id}`, data);
+    } else {
+      data.source = 'manual';
+      result = await apiPost('/tasks', data);
+    }
+    if (result.success) {
+      showToast(id ? '更新成功' : '添加成功');
+      closeModal();
+      loadTasks();
+    } else {
+      showToast(result.error || '操作失败', 'error');
+    }
+  } catch (err) {
+    showToast('操作失败: ' + err.message, 'error');
+  }
+}
+
+async function deleteTask(id) {
+  if (!confirm('确认删除该待办？')) return;
+  try {
+    const result = await apiDelete(`/tasks/${id}`);
+    if (result.success) {
+      showToast('已删除');
+      loadTasks();
+    } else {
+      showToast(result.error || '删除失败', 'error');
+    }
+  } catch (err) {
+    showToast('删除失败', 'error');
+  }
+}
+
+async function markDone(id) {
+  try {
+    const result = await apiPut(`/tasks/${id}`, { status: 'done' });
+    if (result.success) {
+      showToast('已标记完成 🎉');
+      loadTasks();
+    }
+  } catch (err) {
+    showToast('操作失败', 'error');
+  }
+}
+
+async function markUndone(id) {
+  try {
+    const result = await apiPut(`/tasks/${id}`, { status: 'pending' });
+    if (result.success) {
+      showToast('已重新打开');
+      loadTasks();
+    }
+  } catch (err) {
+    showToast('操作失败', 'error');
+  }
+}
+
+// ========== AI 文本提取 ==========
+async function extractFromText() {
+  const text = document.getElementById('aiTextInput').value.trim();
+  if (!text) { showToast('请输入文本内容', 'warning'); return; }
+
+  const btn = document.getElementById('btnExtractText');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="animate-pulse">⏳ AI 分析中...</span>';
+
+  try {
+    const result = await apiPost('/ai/extract-text', { text });
+    if (result.success && result.tasks && result.tasks.length > 0) {
+      aiResults = result.tasks;
+      renderAiResults();
+      showToast(`AI 提取到 ${result.tasks.length} 项待办`, 'success');
+    } else if (result.success && result.tasks && result.tasks.length === 0) {
+      showToast('AI 未识别到待办事项', 'warning');
+    } else {
+      showToast(result.error || 'AI 提取失败', 'error');
+    }
+  } catch (err) {
+    showToast('AI 调用失败: ' + err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<span>🤖 AI 提取待办</span>';
+  }
+}
+
+// ========== AI 图片提取 ==========
+async function extractFromImage() {
+  if (!selectedImageBase64) { showToast('请先上传截图', 'warning'); return; }
+
+  const btn = document.getElementById('btnExtractImage');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="animate-pulse">⏳ AI 识别中...</span>';
+
+  try {
+    const result = await apiPost('/ai/extract-image-base64', {
+      image: selectedImageBase64,
+      mimeType: selectedImageMime
+    });
+    if (result.success && result.tasks && result.tasks.length > 0) {
+      aiResults = result.tasks;
+      renderAiResults();
+      showToast(`AI 识别到 ${result.tasks.length} 项待办`, 'success');
+    } else if (result.success && result.tasks && result.tasks.length === 0) {
+      showToast('AI 未识别到待办事项', 'warning');
+    } else {
+      showToast(result.error || 'AI 识别失败', 'error');
+    }
+  } catch (err) {
+    showToast('AI 调用失败: ' + err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<span>🤖 AI 识别截图</span>';
+  }
+}
+
+// 图片处理
+function handleFileSelect(event) {
+  const file = event.target.files[0];
+  if (file) processImage(file);
+}
+
+function handleDrop(event) {
+  event.preventDefault();
+  event.target.classList.remove('dragover');
+  const file = event.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) processImage(file);
+}
+
+function processImage(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    selectedImageBase64 = e.target.result;
+    selectedImageMime = file.type;
+    document.getElementById('previewImg').src = e.target.result;
+    document.getElementById('imagePreview').classList.remove('hidden');
+    document.getElementById('btnExtractImage').disabled = false;
+    document.getElementById('btnExtractImage').className = 'mt-3 w-full py-2.5 bg-primary text-white rounded-xl text-sm font-medium hover:bg-blue-600 transition flex items-center justify-center gap-2 cursor-pointer';
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearImage() {
+  selectedImageBase64 = null;
+  selectedImageMime = null;
+  document.getElementById('imagePreview').classList.add('hidden');
+  document.getElementById('fileInput').value = '';
+  document.getElementById('btnExtractImage').disabled = true;
+  document.getElementById('btnExtractImage').className = 'mt-3 w-full py-2.5 bg-slate-300 text-slate-500 rounded-xl text-sm font-medium transition flex items-center justify-center gap-2 cursor-not-allowed';
+}
+
+// 粘贴截图
+document.addEventListener('paste', (e) => {
+  if (currentTab !== 'ai') return;
+  const items = e.clipboardData.items;
+  for (let item of items) {
+    if (item.type.indexOf('image') !== -1) {
+      e.preventDefault();
+      const file = item.getAsFile();
+      processImage(file);
+      break;
+    }
+  }
+});
+
+// ========== AI 结果渲染 ==========
+function renderAiResults() {
+  const container = document.getElementById('aiResults');
+  if (aiResults.length === 0) {
+    container.innerHTML = `<div class="text-center text-slate-400 py-16">
+      <div class="text-4xl mb-3">✨</div><div>在左侧输入文本或上传截图</div><div class="text-xs mt-1">AI 将自动提取待办事项</div></div>`;
+    document.getElementById('btnAddAll').classList.add('hidden');
+    return;
+  }
+
+  document.getElementById('btnAddAll').classList.remove('hidden');
+  container.innerHTML = aiResults.map((r, i) => {
+    const s = statusLabel(r.status || 'pending');
+    return `<div class="ai-card bg-white rounded-xl p-4 anim-fade" style="animation-delay: ${i * 0.1}s">
+      <div class="flex justify-between items-start mb-2">
+        <span class="text-sm font-medium text-slate-800 flex-1">${escapeHtml(r.title)}</span>
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${s.cls} ml-2">${s.icon} ${s.label}</span>
+      </div>
+      <div class="flex items-center gap-3 text-xs text-slate-500">
+        ${r.time ? `<span>📅 ${escapeHtml(r.time)}</span>` : ''}
+        ${r.tags ? `<span>🏷️ ${escapeHtml(r.tags)}</span>` : ''}
+        ${r.ai_confidence ? `<span>置信度: ${Math.round(r.ai_confidence * 100)}%</span>` : ''}
+      </div>
+      <div class="flex gap-2 mt-3">
+        <button onclick="addSingleAiTask(${i})" class="px-3 py-1 text-xs bg-primary text-white rounded-lg hover:bg-blue-600 transition">添加</button>
+        <button onclick="removeAiResult(${i})" class="px-3 py-1 text-xs bg-slate-100 text-slate-600 rounded-lg hover:bg-slate-200 transition">忽略</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function addSingleAiTask(index) {
+  const r = aiResults[index];
+  try {
+    const result = await apiPost('/tasks', {
+      title: r.title,
+      time: r.time,
+      status: r.status || 'pending',
+      priority: r.priority || 'normal',
+      source: 'ai',
+      tags: r.tags,
+      ai_confidence: r.ai_confidence
+    });
+    if (result.success) {
+      showToast('已添加: ' + r.title);
+      removeAiResult(index);
+      loadTasks();
+    } else {
+      showToast(result.error || '添加失败', 'error');
+    }
+  } catch (err) {
+    showToast('添加失败', 'error');
+  }
+}
+
+function removeAiResult(index) {
+  aiResults.splice(index, 1);
+  renderAiResults();
+}
+
+async function addAllAiResults() {
+  if (aiResults.length === 0) return;
+  try {
+    const tasks = aiResults.map(r => ({
+      title: r.title,
+      time: r.time,
+      status: r.status || 'pending',
+      priority: r.priority || 'normal',
+      source: 'ai',
+      tags: r.tags,
+      ai_confidence: r.ai_confidence
+    }));
+    const result = await apiPost('/tasks/batch', { tasks });
+    if (result.success) {
+      showToast(`已批量添加 ${result.count} 项待办`);
+      aiResults = [];
+      renderAiResults();
+      loadTasks();
+    } else {
+      showToast(result.error || '批量添加失败', 'error');
+    }
+  } catch (err) {
+    showToast('批量添加失败', 'error');
+  }
+}
+
+// ========== AI 周报 ==========
+async function generateSummary() {
+  const btn = document.getElementById('btnSummary');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="animate-pulse">⏳ AI 生成中...</span>';
+  document.getElementById('summaryContent').innerHTML = `
+    <div class="text-center py-20">
+      <div class="ai-glow inline-block px-6 py-3 rounded-xl bg-blue-50 text-primary font-medium">
+        🤖 AI 正在分析任务数据，生成周报...
+      </div>
+    </div>`;
+
+  try {
+    const result = await apiPost('/ai/summary', {});
+    if (result.success && result.report) {
+      renderSummary(result.report);
+      showToast('AI 周报生成完成', 'success');
+    } else {
+      showToast(result.error || '周报生成失败', 'error');
+      document.getElementById('summaryContent').innerHTML = `<div class="text-center text-slate-400 py-20"><div class="text-3xl mb-2">❌</div><div>${result.error || '生成失败'}</div></div>`;
+    }
+  } catch (err) {
+    showToast('AI 调用失败: ' + err.message, 'error');
+    document.getElementById('summaryContent').innerHTML = `<div class="text-center text-slate-400 py-20"><div class="text-3xl mb-2">❌</div><div>${err.message}</div></div>`;
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '🔄 生成 AI 周报';
+  }
+}
+
+function renderSummary(report) {
+  const container = document.getElementById('summaryContent');
+  container.innerHTML = `
+    <div class="space-y-4 anim-fade">
+      <div class="p-4 bg-blue-50 rounded-xl border border-blue-100">
+        <div class="font-bold text-blue-800 mb-2">📋 整体概况</div>
+        <div class="text-sm text-blue-700 whitespace-pre-line">${escapeHtml(report.overview || '')}</div>
+        ${report.completionRate ? `<div class="mt-2 text-sm font-medium text-blue-800">完成率: ${escapeHtml(report.completionRate)}</div>` : ''}
+      </div>
+
+      ${report.highlights && report.highlights.length > 0 ? `
+      <div class="p-4 bg-indigo-50 rounded-xl border border-indigo-100">
+        <div class="font-bold text-indigo-800 mb-2">🎯 本周重点</div>
+        ${report.highlights.map(h => `<div class="text-sm text-indigo-700">· ${escapeHtml(h)}</div>`).join('')}
+      </div>` : ''}
+
+      ${report.risks && report.risks.length > 0 ? `
+      <div class="p-4 bg-red-50 rounded-xl border border-red-100">
+        <div class="font-bold text-red-800 mb-2">⚠️ 风险预警</div>
+        ${report.risks.map(r => `<div class="text-sm text-red-700">· ${escapeHtml(r)}</div>`).join('')}
+      </div>` : ''}
+
+      ${report.suggestions && report.suggestions.length > 0 ? `
+      <div class="p-4 bg-amber-50 rounded-xl border border-amber-100">
+        <div class="font-bold text-amber-800 mb-2">💡 优先级建议</div>
+        ${report.suggestions.map(s => `<div class="text-sm text-amber-700">· ${escapeHtml(s)}</div>`).join('')}
+      </div>` : ''}
+
+      ${report.nextWeek && report.nextWeek.length > 0 ? `
+      <div class="p-4 bg-emerald-50 rounded-xl border border-emerald-100">
+        <div class="font-bold text-emerald-800 mb-2">📅 下周计划</div>
+        ${report.nextWeek.map(n => `<div class="text-sm text-emerald-700">· ${escapeHtml(n)}</div>`).join('')}
+      </div>` : ''}
+    </div>`;
+}
+
+// ========== AI 状态检测 ==========
+async function checkAIStatus() {
+  try {
+    const result = await apiGet('/config/status');
+    const badge = document.getElementById('aiStatusBadge');
+    if (result.success && result.aiConfigured) {
+      badge.className = 'px-3 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700';
+      badge.textContent = '🤖 ' + result.model + ' 已连接 ✅';
+    } else {
+      badge.className = 'px-3 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-700';
+      badge.textContent = '🤖 AI 未配置';
+    }
+  } catch (err) {
+    document.getElementById('aiStatusBadge').textContent = '🤖 后端未连接';
+    document.getElementById('aiStatusBadge').className = 'px-3 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700';
+  }
+}
+
+// ========== 初始化 ==========
+document.addEventListener('DOMContentLoaded', () => {
+  loadTasks();
+  checkAIStatus();
+});
+
+// 点击 Modal 背景关闭
+document.getElementById('taskModal').addEventListener('click', (e) => {
+  if (e.target.id === 'taskModal') closeModal();
+});
+
+// ESC 关闭 Modal
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeModal();
+});
+</script>
+
+</body>
+</html>
