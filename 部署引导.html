@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI待办中心 · Vercel部署引导</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: -apple-system, 'Microsoft YaHei', sans-serif; background:#0f172a; color:#e2e8f0; min-height:100vh; padding:24px; }
+  .container { max-width:800px; margin:0 auto; }
+  h1 { text-align:center; font-size:28px; margin-bottom:8px; }
+  h1 span { background:linear-gradient(135deg,#3b82f6,#8b5cf6); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .subtitle { text-align:center; color:#94a3b8; margin-bottom:32px; font-size:14px; }
+  .step { background:#1e293b; border:1px solid #334155; border-radius:12px; padding:24px; margin-bottom:16px; position:relative; }
+  .step-num { position:absolute; top:-12px; left:20px; background:linear-gradient(135deg,#3b82f6,#8b5cf6); color:#fff; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; }
+  .step h3 { color:#f1f5f9; margin-bottom:12px; padding-left:28px; font-size:16px; }
+  .step p, .step li { color:#cbd5e1; line-height:1.8; font-size:14px; }
+  .step ol { padding-left:20px; }
+  .step li { margin-bottom:4px; }
+  .btn { display:inline-block; padding:12px 28px; border-radius:8px; text-decoration:none; font-weight:600; font-size:15px; margin:6px 8px 6px 0; transition:transform 0.2s, box-shadow 0.2s; }
+  .btn:hover { transform:translateY(-2px); }
+  .btn-primary { background:linear-gradient(135deg,#3b82f6,#2563eb); color:#fff; box-shadow:0 4px 14px rgba(59,130,246,0.4); }
+  .btn-secondary { background:#334155; color:#e2e8f0; border:1px solid #475569; }
+  .btn-danger { background:linear-gradient(135deg,#ef4444,#dc2626); color:#fff; }
+  .actions { text-align:center; margin:32px 0; }
+  .actions .btn { margin:8px; }
+  .note { background:#1a1a2e; border-left:4px solid #f59e0b; padding:12px 16px; border-radius:0 8px 8px 0; margin:12px 0; font-size:13px; color:#fbbf24; }
+  .note code { background:#334155; padding:2px 6px; border-radius:4px; font-size:12px; color:#f8fafc; }
+  .env-box { background:#0f172a; border:1px solid #334155; border-radius:8px; padding:16px; margin:12px 0; font-family:monospace; font-size:13px; }
+  .env-box .key { color:#3b82f6; }
+  .env-box .val { color:#10b981; word-break:break-all; }
+  .zip-info { text-align:center; background:#1e293b; border:1px dashed #3b82f6; border-radius:12px; padding:20px; margin:20px 0; }
+  .zip-info .path { font-family:monospace; background:#0f172a; padding:8px 16px; border-radius:6px; color:#3b82f6; margin:8px 0; font-size:13px; display:inline-block; }
+  .progress-bar { display:flex; gap:4px; justify-content:center; margin:24px 0; }
+  .progress-bar .dot { width:40px; height:6px; border-radius:3px; background:#334155; }
+  .progress-bar .dot.active { background:linear-gradient(90deg,#3b82f6,#8b5cf6); }
+  footer { text-align:center; color:#475569; font-size:12px; margin-top:32px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1><span>AI 智能待办中心</span> · Vercel 部署引导</h1>
+  <p class="subtitle">5 步上云，获得永久访问地址 · 零命令行</p>
+
+  <div class="progress-bar">
+    <div class="dot" id="d1"></div>
+    <div class="dot" id="d2"></div>
+    <div class="dot" id="d3"></div>
+    <div class="dot" id="d4"></div>
+    <div class="dot" id="d5"></div>
+  </div>
+
+  <!-- 第1步：GitHub -->
+  <div class="step" id="step1">
+    <div class="step-num">1</div>
+    <h3>在 GitHub 创建仓库并上传代码</h3>
+    <ol>
+      <li>点击下方按钮打开 GitHub 创建仓库页面</li>
+      <li>仓库名填 <code>ai-todo-app</code>，选择 <strong>Public</strong></li>
+      <li>点击 <strong>Create repository</strong></li>
+      <li>在新页面点击 <strong>"uploading an existing file"</strong></li>
+      <li>把 ZIP 解压后的所有文件<strong>拖拽上传</strong>（不含 node_modules）</li>
+      <li>点击 <strong>Commit changes</strong></li>
+    </ol>
+    <div class="zip-info">
+      <p>📦 部署用的 ZIP 已打包好：</p>
+      <p class="path">C:\Users\midoo\WorkBuddy\2026-05-19-task-11\ai-todo-app-deploy.zip</p>
+      <p style="color:#94a3b8;font-size:12px;margin-top:4px;">先解压这个 ZIP，上传解压后的所有文件</p>
+    </div>
+    <a href="https://github.com/new" target="_blank" class="btn btn-primary" onclick="markStep(1)">打开 GitHub 创建仓库 →</a>
+  </div>
+
+  <!-- 第2步：Vercel 注册 -->
+  <div class="step" id="step2">
+    <div class="step-num">2</div>
+    <h3>注册/登录 Vercel</h3>
+    <ol>
+      <li>点击下方按钮打开 Vercel 注册页</li>
+      <li>选择 <strong>Continue with GitHub</strong> 用 GitHub 账号登录</li>
+      <li>授权 Vercel 访问你的 GitHub</li>
+    </ol>
+    <a href="https://vercel.com/signup" target="_blank" class="btn btn-primary" onclick="markStep(2)">打开 Vercel 注册 →</a>
+  </div>
+
+  <!-- 第3步：导入部署 -->
+  <div class="step" id="step3">
+    <div class="step-num">3</div>
+    <h3>导入项目并配置环境变量</h3>
+    <ol>
+      <li>在 Vercel Dashboard 点击 <strong>Add New... → Project</strong></li>
+      <li>在列表中找到 <code>ai-todo-app</code>，点击 <strong>Import</strong></li>
+      <li>Framework Preset 选 <strong>Other</strong></li>
+      <li>展开 <strong>Environment Variables</strong>，添加以下变量：</li>
+    </ol>
+    <div class="env-box">
+      <p><span class="key">Name:</span> <span class="val">ZHIPU_API_KEY</span></p>
+      <p><span class="key">Value:</span> <span class="val">e3722412e9524c11bc48c789184d8ea9.FltMZ4fPiwChbIPc</span></p>
+      <p style="margin-top:8px;"><button onclick="copyEnv()" class="btn btn-secondary" style="padding:6px 16px;font-size:12px;margin:0;">📋 一键复制 Value</button></p>
+    </div>
+    <ol start="5">
+      <li>点击 <strong>Deploy</strong> 按钮，等待部署完成（约30-60秒）</li>
+    </ol>
+    <a href="https://vercel.com/new" target="_blank" class="btn btn-primary" onclick="markStep(3)">打开 Vercel 导入项目 →</a>
+  </div>
+
+  <!-- 第4步：KV 数据库 -->
+  <div class="step" id="step4">
+    <div class="step-num">4</div>
+    <h3>创建 Vercel KV 数据库</h3>
+    <ol>
+      <li>部署完成后，进入项目 Dashboard</li>
+      <li>点击顶部 <strong>Storage</strong> 标签</li>
+      <li>点击 <strong>Connect Store</strong> → 选择 <strong>KV (Redis)</strong></li>
+      <li>Name 填 <code>ai-todo-kv</code>，Region 选 <strong>Hong Kong</strong> 或 <strong>Singapore</strong></li>
+      <li>点击 <strong>Create & Connect</strong></li>
+    </ol>
+    <div class="note">
+      ⚠️ KV 创建后会自动注入环境变量，需要 Redeploy 才能生效：项目主页 → ... → Redeploy
+    </div>
+  </div>
+
+  <!-- 第5步：完成 -->
+  <div class="step" id="step5">
+    <div class="step-num">5</div>
+    <h3>🎉 部署完成！</h3>
+    <p>你的 AI 智能待办中心现在可以通过永久地址访问了！</p>
+    <p style="margin:12px 0;color:#94a3b8;">地址格式：<code style="background:#0f172a;padding:4px 8px;border-radius:4px;">https://ai-todo-app-xxx.vercel.app</code></p>
+    <div class="note">
+      💡 后续如需绑定自定义域名：项目 Settings → Domains
+    </div>
+  </div>
+
+  <div class="actions">
+    <a href="https://github.com/new" target="_blank" class="btn btn-primary">1. GitHub 创建仓库</a>
+    <a href="https://vercel.com/signup" target="_blank" class="btn btn-primary">2. Vercel 注册登录</a>
+    <a href="https://vercel.com/new" target="_blank" class="btn btn-secondary">3. 导入项目部署</a>
+  </div>
+
+  <footer>
+    AI 智能待办中心 · 品牌域产品部 · 黄裕
+  </footer>
+</div>
+
+<script>
+function markStep(n) {
+  for (let i = 1; i <= n; i++) {
+    document.getElementById('d' + i).classList.add('active');
+  }
+}
+function copyEnv() {
+  const val = 'e3722412e9524c11bc48c789184d8ea9.FltMZ4fPiwChbIPc';
+  navigator.clipboard.writeText(val).then(() => {
+    const btn = event.target;
+    btn.textContent = '✅ 已复制！';
+    setTimeout(() => btn.textContent = '📋 一键复制 Value', 2000);
+  }).catch(() => {
+    // fallback
+    const ta = document.createElement('textarea');
+    ta.value = val;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    const btn = event.target;
+    btn.textContent = '✅ 已复制！';
+    setTimeout(() => btn.textContent = '📋 一键复制 Value', 2000);
+  });
+}
+</script>
+</body>
+</html>

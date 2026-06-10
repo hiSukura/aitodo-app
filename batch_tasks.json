@@ -1,0 +1,23 @@
+{
+  "tasks": [
+    {"title":"助理岗内容创作培训（会议室，需输出成果物）","time":"今日 17:00-18:30","status":"today","priority":"high","tags":"培训,助理"},
+    {"title":"建立《加班时长管理文档》（语雀），登记加班情况","time":"已逾期(5/19前)","status":"urgent","priority":"high","tags":"助理,文档"},
+    {"title":"4月助理文档（产研总结、业务线总结）","time":"已逾期(5/10前)","status":"urgent","priority":"high","tags":"助理,补交,产研总结,业务线总结"},
+    {"title":"PRD.Agent表单是否继续使用（催王忠结论）","time":"已逾期(5/12)","status":"urgent","priority":"high","tags":"PRD,王忠"},
+    {"title":"文档归档思路（催王忠定思路，黄裕执行整理）","time":"已逾期","status":"urgent","priority":"high","tags":"助理,文档,王忠"},
+    {"title":"回应喜胜经验分享","time":"已逾期(5/18前)","status":"follow","priority":"normal","tags":"喜胜,经验分享"},
+    {"title":"催各产品经理汇总延期项目（胡宇鹏/石奇梦/陈凯婷）","time":"本周内","status":"follow","priority":"normal","tags":"产品经理,延期,跟进"},
+    {"title":"等王忠汇总5/18前加班情况","time":"本周内","status":"follow","priority":"normal","tags":"王忠,加班"},
+    {"title":"预定喜胜5月团队分享会，列入部门待办","time":"本周内","status":"pending","priority":"normal","tags":"喜胜,团队分享会,部门待办"},
+    {"title":"预定王忠6月份经验分享会，列入部门待办","time":"本周内","status":"pending","priority":"normal","tags":"王忠,经验分享会,部门待办"},
+    {"title":"2026年大数据引擎系统功能清单（5版本）初稿","time":"5月内（优先）","status":"pending","priority":"high","tags":"大数据引擎,功能清单,PRD,伍林波"},
+    {"title":"商户生码结构化文档整理+会议评审","time":"5月内","status":"pending","priority":"normal","tags":"商户生码,SOP,文档"},
+    {"title":"参与5月项目验收+编辑产品操作教程/常见问题","time":"5月内","status":"pending","priority":"normal","tags":"项目验收,产品教程,常见问题"},
+    {"title":"协助石奇梦验收嘉文丽码包处理工具项目","time":"5月内","status":"follow","priority":"normal","tags":"石奇梦,嘉文丽,码包处理工具"},
+    {"title":"AI产品文档模版问题收集扩至全员；停用周报Agent表单","time":"5月内","status":"follow","priority":"normal","tags":"AI产品,文档模版,周报Agent"},
+    {"title":"喜胜解决数据查询/取消管理功能卡顿","time":"5月底前","status":"follow","priority":"normal","tags":"喜胜,大数据引擎,卡顿"},
+    {"title":"泽旗梳理产线职责边界与客成协作分工","time":"5月底前","status":"follow","priority":"normal","tags":"泽旗,产线,职责边界"},
+    {"title":"部门级会议安排跟进（预定会议室、纪要、待办闭环）","time":"常态化","status":"follow","priority":"normal","tags":"助理,会议,纪要,待办闭环"},
+    {"title":"王忠建立问题归母文档目录","time":"6月底","status":"follow","priority":"normal","tags":"王忠,问题归母,文档目录"}
+  ]
+}

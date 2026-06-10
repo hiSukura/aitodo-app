@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    { "source": "/api/tasks", "destination": "/api/tasks/index" },
+    { "source": "/api/tasks/batch", "destination": "/api/tasks/manage" },
+    { "source": "/api/tasks/:id", "destination": "/api/tasks/manage?id=:id" },
+    { "source": "/api/ai/extract-text", "destination": "/api/ai/extract-text" },
+    { "source": "/api/ai/extract-image", "destination": "/api/ai/extract-image" },
+    { "source": "/api/ai/extract-image-base64", "destination": "/api/ai/extract-image" },
+    { "source": "/api/ai/summary", "destination": "/api/ai/summary" },
+    { "source": "/api/config/status", "destination": "/api/config/status" }
+  ]
+}

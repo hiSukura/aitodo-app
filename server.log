@@ -1,0 +1,48 @@
+[2026-06-10 08:16:54] [INFO] 数据库初始化完成
+
+╔══════════════════════════════════════╗
+║   🚀 AI 智能待办中心 v2.0 已启动   ║
+║   📍 http://localhost:3001           ║
+║   🤖 智谱 AI: 已配置 ✅          ║
+╚══════════════════════════════════════╝
+
+[2026-06-10 08:16:54] [INFO] 服务启动成功，端口 3001
+[2026-06-10 08:16:56] [INFO] GET /api/config/status 200 4ms
+[2026-06-10 08:16:56] [INFO] GET /api/tasks/stats 200 1ms
+[2026-06-10 08:16:56] [INFO] GET /api/tasks/trends?days=7 200 3ms
+[2026-06-10 08:17:38] [INFO] GET /api/config/status 200 0ms
+[2026-06-10 08:17:38] [INFO] GET /api/tasks 200 2ms
+[2026-06-10 08:17:38] [INFO] GET /api/tasks/stats 200 0ms
+[2026-06-10 08:17:38] [INFO] GET /api/tasks/trends?days=30 200 1ms
+[2026-06-10 08:17:38] [INFO] GET /api/tasks/trends?days=30 304 0ms
+[2026-06-10 08:22:38] [INFO] GET /api/tasks 304 1ms
+[2026-06-10 08:22:38] [INFO] GET /api/tasks/stats 304 0ms
+[2026-06-10 08:22:38] [INFO] GET /api/tasks/trends?days=30 304 0ms
+[2026-06-10 08:27:38] [INFO] GET /api/tasks 304 1ms
+[2026-06-10 08:27:38] [INFO] GET /api/tasks/stats 304 0ms
+[2026-06-10 08:27:38] [INFO] GET /api/tasks/trends?days=30 304 0ms
+[2026-06-10 08:31:13] [INFO] GET /api/tasks 200 1ms
+[2026-06-10 08:31:13] [INFO] GET /api/config/status 200 0ms
+[2026-06-10 08:31:14] [INFO] GET /api/tasks/stats 200 0ms
+[2026-06-10 08:31:14] [INFO] GET /api/tasks/trends?days=30 200 1ms
+[2026-06-10 08:31:14] [INFO] GET /api/tasks/trends?days=30 304 1ms
+[2026-06-10 08:31:14] [INFO] GET /favicon.ico 200 4ms
+[2026-06-10 08:31:24] [INFO] GET /api/tasks 304 1ms
+[2026-06-10 08:31:24] [INFO] GET /api/tasks/stats 304 0ms
+[2026-06-10 08:31:24] [INFO] GET /api/tasks/stats 304 0ms
+[2026-06-10 08:31:29] [INFO] GET /api/tasks/trends?days=30 304 0ms
+[2026-06-10 08:32:01] [INFO] GET /api/tasks/trends?days=30 304 0ms
+[2026-06-10 08:32:18] [INFO] GET /api/tasks 304 1ms
+[2026-06-10 08:32:18] [INFO] GET /api/config/status 304 0ms
+[2026-06-10 08:32:19] [INFO] GET /api/tasks/stats 304 0ms
+[2026-06-10 08:32:19] [INFO] GET /favicon.ico 304 0ms
+[2026-06-10 08:32:19] [INFO] GET /api/tasks/trends?days=30 304 0ms
+[2026-06-10 08:32:19] [INFO] GET /api/tasks/trends?days=30 304 1ms
+[2026-06-10 08:32:38] [INFO] GET /api/tasks 304 1ms
+[2026-06-10 08:32:38] [INFO] GET /api/tasks/stats 304 1ms
+[2026-06-10 08:34:18] [INFO] 更新任务 #53: 参加项目启动会
+[2026-06-10 08:34:18] [INFO] PUT /api/tasks/53 200 2ms
+[2026-06-10 08:34:19] [INFO] GET /api/tasks/stats 200 0ms
+[2026-06-10 08:34:20] [INFO] 更新任务 #53: 参加项目启动会
+[2026-06-10 08:34:20] [INFO] PUT /api/tasks/53 200 1ms
+[2026-06-10 08:34:20] [INFO] GET /api/tasks/stats 200 1ms
