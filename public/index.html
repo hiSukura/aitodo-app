@@ -1,890 +1,399 @@
 <!DOCTYPE html>
-<html lang="zh-CN" class="">
+<html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI 智能待办中心 v2.0</title>
+  <title>AI 智能待办中心</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
   <style>
     * { font-family: 'Noto Sans SC', sans-serif; }
-    body { min-height: 100vh; }
-    :root {
-      --bg: #f8fafc; --card: #ffffff; --text: #1e293b; --text2: #64748b;
-      --border: #e2e8f0; --hover: #f1f5f9; --accent: #6366f1;
-    }
-    .dark {
-      --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --text2: #94a3b8;
-      --border: #334155; --hover: #1e293b; --accent: #818cf8;
-    }
-    body { background: var(--bg); color: var(--text); transition: background 0.3s, color 0.3s; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
-    .btn { padding: 8px 20px; border-radius: 8px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
-    .btn-primary { background: var(--accent); color: white; }
-    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
-    .btn-danger { background: #ef4444; color: white; }
-    .btn-ghost { background: transparent; color: var(--text2); }
-    .btn-ghost:hover { background: var(--hover); }
-    .input { width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--text); outline: none; transition: border 0.2s; }
-    .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,0.1); }
-    .tab { padding: 10px 20px; border-radius: 8px 8px 0 0; cursor: pointer; color: var(--text2); border-bottom: 2px solid transparent; transition: all 0.2s; }
-    .tab.active { color: var(--accent); border-bottom-color: var(--accent); background: rgba(99,102,241,0.05); }
-    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-    .animate-slideUp { animation: slideUp 0.3s ease; }
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-    .animate-fadeIn { animation: fadeIn 0.3s ease; }
-    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 50; }
-    .dark .modal-overlay { background: rgba(0,0,0,0.7); }
-    select.input { cursor: pointer; }
-    .checkbox-custom { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
+    body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+    .card { background: white; border-radius: 16px; box-shadow: 0 4px 24px rgba(0,0,0,0.08); }
+    .card-dark { background: #1e293b; }
+    .stat-card { padding: 20px; border-radius: 14px; text-align: center; transition: all 0.2s; cursor: pointer; }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.12); }
+    .tab-btn { padding: 12px 24px; border-radius: 10px 10px 0 0; font-weight: 500; transition: all 0.2s; }
+    .tab-btn.active { background: white; color: #667eea; }
+    .tab-btn:not(.active) { color: #94a3b8; }
+    .tab-btn:not(.active):hover { color: #64748b; background: rgba(255,255,255,0.05); }
+    .btn-primary { background: linear-gradient(135deg, #667eea, #764ba2); color: white; border-radius: 10px; padding: 10px 24px; font-weight: 500; transition: all 0.2s; }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(102,126,234,0.4); }
+    .btn-primary:disabled { opacity: 0.5; transform: none; }
+    .input-field { width: 100%; padding: 12px 16px; border: 2px solid #e2e8f0; border-radius: 10px; outline: none; font-size: 14px; transition: border-color 0.2s; }
+    .input-field:focus { border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.1); }
+    select.input-field { cursor: pointer; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fadeUp { animation: fadeUp 0.3s ease-out; }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+    .animate-slideIn { animation: slideIn 0.3s ease-out; }
+    ::-webkit-scrollbar { width: 6px; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
-    .dark ::-webkit-scrollbar-thumb { background: #475569; }
-    .spinner { width: 20px; height: 20px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.6s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .empty-state { text-align: center; padding: 60px 20px; color: var(--text2); }
-    .empty-state svg { width: 80px; height: 80px; margin: 0 auto 16px; opacity: 0.4; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 50; }
   </style>
 </head>
-<body class="min-h-screen">
-  <!-- Toast 容器 -->
-  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2" style="min-width:280px"></div>
-
-  <!-- 顶部导航 -->
-  <header class="card shadow-sm sticky top-0 z-40">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <h1 class="text-xl font-bold">🧠 AI 智能待办中心</h1>
-        <span class="text-xs px-2 py-0.5 rounded-full" style="background:var(--accent);color:white">v2.0</span>
+<body class="min-h-screen p-4 md:p-8">
+  <div class="max-w-6xl mx-auto">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <h1 class="text-3xl font-bold text-white">🧠 AI 智能待办中心</h1>
+        <p class="text-purple-200 text-sm mt-1" id="aiStatusLabel">🤖 AI 已就绪</p>
       </div>
-      <div class="flex items-center gap-2">
-        <button id="btnDarkMode" class="btn btn-ghost text-lg" title="切换主题">🌙</button>
-        <a href="/api/tasks/export?format=csv" class="btn btn-ghost text-sm" title="导出CSV">📥</a>
-        <span id="aiStatus" class="text-xs px-2 py-1 rounded-full bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300">🤖 AI就绪</span>
+      <div class="flex gap-2">
+        <button onclick="refreshData()" class="bg-white/20 text-white px-4 py-2 rounded-lg hover:bg-white/30 transition text-sm">🔄 刷新</button>
       </div>
     </div>
-  </header>
 
-  <!-- Tab 导航 -->
-  <nav class="max-w-6xl mx-auto px-4 pt-4 flex gap-1 border-b" style="border-color:var(--border)">
-    <button class="tab active" data-tab="dashboard">📊 仪表盘</button>
-    <button class="tab" data-tab="list">📋 待办列表</button>
-    <button class="tab" data-tab="ai">🤖 AI 录入</button>
-    <button class="tab" data-tab="summary">📝 AI 周报</button>
-  </nav>
+    <!-- Tab Nav -->
+    <div class="flex gap-1 mb-0">
+      <button class="tab-btn active text-sm" data-tab="list">📋 待办列表</button>
+      <button class="tab-btn text-sm" data-tab="ai">🤖 AI 录入</button>
+      <button class="tab-btn text-sm" data-tab="summary">📝 AI 周报</button>
+    </div>
 
-  <main class="max-w-6xl mx-auto px-4 py-6">
-    <!-- ======== 仪表盘 ======== -->
-    <section id="pageDashboard" class="animate-fadeIn">
-      <!-- 统计卡片 -->
-      <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6" id="dashStats">
-        <div class="card p-4 text-center">
-          <div class="text-2xl font-bold text-red-500" id="statUrgent">0</div>
-          <div class="text-xs mt-1" style="color:var(--text2)">紧急</div>
+    <!-- ===== 待办列表 ===== -->
+    <div id="pageList" class="card p-6 animate-fadeUp">
+      <!-- Stats -->
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+        <div class="stat-card" style="background:linear-gradient(135deg,#fecaca,#fca5a5);color:#991b1b" onclick="setFilter('urgent')">
+          <div class="text-2xl font-bold" id="sUrgent">0</div>
+          <div class="text-xs mt-1">紧急</div>
         </div>
-        <div class="card p-4 text-center">
-          <div class="text-2xl font-bold text-orange-500" id="statToday">0</div>
-          <div class="text-xs mt-1" style="color:var(--text2)">今日</div>
+        <div class="stat-card" style="background:linear-gradient(135deg,#fed7aa,#fdba74);color:#9a3412" onclick="setFilter('today')">
+          <div class="text-2xl font-bold" id="sToday">0</div>
+          <div class="text-xs mt-1">今日</div>
         </div>
-        <div class="card p-4 text-center">
-          <div class="text-2xl font-bold text-blue-500" id="statFollow">0</div>
-          <div class="text-xs mt-1" style="color:var(--text2)">跟进</div>
+        <div class="stat-card" style="background:linear-gradient(135deg,#bfdbfe,#93c5fd);color:#1e40af" onclick="setFilter('follow')">
+          <div class="text-2xl font-bold" id="sFollow">0</div>
+          <div class="text-xs mt-1">跟进</div>
         </div>
-        <div class="card p-4 text-center">
-          <div class="text-2xl font-bold text-gray-500" id="statPending">0</div>
-          <div class="text-xs mt-1" style="color:var(--text2)">待执行</div>
+        <div class="stat-card" style="background:linear-gradient(135deg,#e2e8f0,#cbd5e1);color:#475569" onclick="setFilter('pending')">
+          <div class="text-2xl font-bold" id="sPending">0</div>
+          <div class="text-xs mt-1">待执行</div>
         </div>
-        <div class="card p-4 text-center">
-          <div class="text-2xl font-bold text-green-500" id="statDone">0</div>
-          <div class="text-xs mt-1" style="color:var(--text2)">已完成</div>
+        <div class="stat-card" style="background:linear-gradient(135deg,#bbf7d0,#86efac);color:#166534" onclick="setFilter('done')">
+          <div class="text-2xl font-bold" id="sDone">0</div>
+          <div class="text-xs mt-1">已完成</div>
         </div>
       </div>
 
-      <!-- 完成率环 + 趋势图 -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-        <div class="card p-6 flex flex-col items-center justify-center">
-          <h3 class="text-sm font-medium mb-3" style="color:var(--text2)">完成率</h3>
-          <div class="relative w-40 h-40">
-            <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90">
-              <circle cx="60" cy="60" r="50" fill="none" stroke="var(--border)" stroke-width="12"/>
-              <circle id="completionCircle" cx="60" cy="60" r="50" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 314"/>
-            </svg>
-            <div class="absolute inset-0 flex items-center justify-center">
-              <span id="completionRate" class="text-2xl font-bold">0%</span>
-            </div>
-          </div>
-        </div>
-        <div class="card p-6 md:col-span-2">
-          <h3 class="text-sm font-medium mb-3" style="color:var(--text2)">任务趋势（近30天）</h3>
-          <canvas id="trendChart" height="220"></canvas>
-        </div>
+      <!-- Filters -->
+      <div class="flex flex-wrap gap-2 mb-4">
+        <button class="px-4 py-1.5 rounded-full text-sm font-medium transition" id="filterAll" onclick="setFilter('all')" style="background:#667eea;color:white">全部</button>
+        <button class="px-4 py-1.5 rounded-full text-sm font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 transition" id="filterUrgent" onclick="setFilter('urgent')">紧急</button>
+        <button class="px-4 py-1.5 rounded-full text-sm font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 transition" id="filterToday" onclick="setFilter('today')">今日</button>
+        <button class="px-4 py-1.5 rounded-full text-sm font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 transition" id="filterFollow" onclick="setFilter('follow')">跟进</button>
+        <button class="px-4 py-1.5 rounded-full text-sm font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 transition" id="filterPending" onclick="setFilter('pending')">待执行</button>
+        <button class="px-4 py-1.5 rounded-full text-sm font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 transition" id="filterDone" onclick="setFilter('done')">已完成</button>
+        <span class="flex-1"></span>
+        <button onclick="openAddModal()" class="btn-primary text-sm">+ 新增任务</button>
       </div>
 
-      <!-- 标签分布 -->
-      <div class="card p-6">
-        <h3 class="text-sm font-medium mb-3" style="color:var(--text2)">标签分布</h3>
-        <div id="tagCloud" class="flex flex-wrap gap-2"></div>
+      <!-- Task Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead><tr class="border-b"><th class="p-3 text-left">任务</th><th class="p-3 text-left whitespace-nowrap">截止</th><th class="p-3 text-left">状态</th><th class="p-3 text-left">优先级</th><th class="p-3 text-right">操作</th></tr></thead>
+          <tbody id="taskBody"><tr><td colspan="5" class="text-center p-8 text-gray-400">加载中...</td></tr></tbody>
+        </table>
       </div>
-    </section>
+    </div>
 
-    <!-- ======== 待办列表 ======== -->
-    <section id="pageList" class="hidden animate-fadeIn">
-      <!-- 工具栏 -->
-      <div class="flex flex-wrap gap-3 mb-4 items-center">
-        <input type="text" id="searchInput" class="input flex-1" placeholder="🔍 搜索标题或标签..." style="max-width:320px">
-        <select id="filterStatus" class="input" style="width:auto">
-          <option value="">全部状态</option>
-          <option value="urgent">紧急</option>
-          <option value="today">今日</option>
-          <option value="follow">跟进</option>
-          <option value="pending">待执行</option>
-          <option value="done">已完成</option>
-        </select>
-        <select id="filterPriority" class="input" style="width:auto">
-          <option value="">全部优先级</option>
-          <option value="high">高</option>
-          <option value="normal">中</option>
-          <option value="low">低</option>
-        </select>
-        <button id="btnAddTask" class="btn btn-primary text-sm">+ 新增</button>
-        <button id="btnBatchDone" class="btn btn-ghost text-sm hidden" style="color:#22c55e">✓ 批量完成</button>
-        <button id="btnBatchDel" class="btn btn-ghost text-sm hidden" style="color:#ef4444">🗑 批量删除</button>
-        <span id="batchCount" class="text-xs hidden" style="color:var(--text2)"></span>
-      </div>
-
-      <!-- 任务列表 -->
-      <div class="card overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead>
-              <tr style="border-bottom:1px solid var(--border);background:var(--hover)">
-                <th class="p-3 text-left w-10"><input type="checkbox" id="selectAll" class="checkbox-custom"></th>
-                <th class="p-3 text-left">任务</th>
-                <th class="p-3 text-left hidden md:table-cell">截止</th>
-                <th class="p-3 text-left">状态</th>
-                <th class="p-3 text-left hidden sm:table-cell">优先级</th>
-                <th class="p-3 text-left hidden lg:table-cell">标签</th>
-                <th class="p-3 text-right w-24">操作</th>
-              </tr>
-            </thead>
-            <tbody id="taskTableBody">
-              <tr><td colspan="7" class="p-8 text-center" style="color:var(--text2)">加载中...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ======== AI 录入 ======== -->
-    <section id="pageAi" class="hidden animate-fadeIn">
+    <!-- ===== AI 录入 ===== -->
+    <div id="pageAi" class="hidden card p-6 animate-fadeUp">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div>
-          <div class="card p-6">
-            <h3 class="text-lg font-bold mb-4">📝 文本提取待办</h3>
-            <textarea id="aiText" class="input" rows="10" placeholder="粘贴聊天记录/会议纪要..."></textarea>
-            <button id="btnTextExtract" class="btn btn-primary mt-3 w-full">🤖 AI 提取待办</button>
+          <h3 class="text-lg font-bold mb-3">📝 文本提取待办</h3>
+          <textarea id="aiText" class="input-field" rows="10" placeholder="粘贴聊天记录 / 会议纪要..."></textarea>
+          <button onclick="extractFromText()" id="btnTextExtract" class="btn-primary mt-3 w-full">🤖 AI 提取待办</button>
+
+          <h3 class="text-lg font-bold mt-6 mb-3">🖼 截图识别待办</h3>
+          <div id="dropZone" class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center cursor-pointer hover:border-purple-400 transition" onclick="document.getElementById('imgInput').click()">
+            <div class="text-4xl mb-2">📸</div>
+            <p class="text-sm text-gray-400">点击上传或 Ctrl+V 粘贴</p>
+            <input type="file" id="imgInput" accept="image/*" class="hidden" onchange="handleFile(this)">
           </div>
-          <div class="card p-6 mt-4">
-            <h3 class="text-lg font-bold mb-4">🖼 截图识别待办</h3>
-            <div id="imageDropZone" class="border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all hover:border-purple-400" style="border-color:var(--border)">
-              <div style="font-size:40px;margin-bottom:8px">📸</div>
-              <p class="text-sm" style="color:var(--text2)">点击上传或拖拽图片到此处</p>
-              <p class="text-xs mt-1" style="color:var(--text2)">支持 Ctrl+V 粘贴截图</p>
-              <input type="file" id="imageInput" accept="image/*" class="hidden">
-            </div>
-            <div id="imagePreview" class="mt-3 hidden">
-              <img id="previewImg" class="w-full rounded-lg max-h-48 object-contain">
-              <button id="btnImageExtract" class="btn btn-primary mt-2 w-full">🔍 识别图片内容</button>
-            </div>
+          <div id="imgPreview" class="hidden mt-3">
+            <img id="previewImg" class="w-full rounded-lg max-h-48 object-contain">
+            <button onclick="extractFromImage()" id="btnImgExtract" class="btn-primary mt-2 w-full">🔍 识别内容</button>
           </div>
         </div>
         <div>
-          <div class="card p-6">
-            <h3 class="text-lg font-bold mb-4">✨ AI 提取结果</h3>
-            <div id="aiResults" class="empty-state">
-              <div style="font-size:48px;margin-bottom:8px">🤖</div>
-              <p>等待提取结果...</p>
-            </div>
-            <button id="btnAddAllAi" class="btn btn-primary w-full mt-3 hidden">📥 全部添加到待办</button>
-          </div>
+          <h3 class="text-lg font-bold mb-3">✨ 提取结果</h3>
+          <div id="aiResults"><p class="text-gray-400 text-center py-12">等待结果...</p></div>
+          <button onclick="addAllAiTasks()" id="btnAddAll" class="btn-primary w-full mt-3 hidden">📥 全部添加</button>
         </div>
       </div>
-    </section>
+    </div>
 
-    <!-- ======== AI 周报 ======== -->
-    <section id="pageSummary" class="hidden animate-fadeIn">
+    <!-- ===== AI 周报 ===== -->
+    <div id="pageSummary" class="hidden card p-6 animate-fadeUp">
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="lg:col-span-1">
-          <div class="card p-6">
-            <h3 class="text-lg font-bold mb-4">📊 当前概况</h3>
-            <div id="summaryStats" class="space-y-3">
-              <div class="flex justify-between"><span style="color:var(--text2)">总任务</span><span class="font-bold" id="sumTotal">0</span></div>
-              <div class="flex justify-between"><span style="color:var(--text2)">紧急</span><span class="font-bold text-red-500" id="sumUrgent">0</span></div>
-              <div class="flex justify-between"><span style="color:var(--text2)">今日</span><span class="font-bold text-orange-500" id="sumToday">0</span></div>
-              <div class="flex justify-between"><span style="color:var(--text2)">跟进</span><span class="font-bold text-blue-500" id="sumFollow">0</span></div>
-              <div class="flex justify-between"><span style="color:var(--text2)">已完成</span><span class="font-bold text-green-500" id="sumDone">0</span></div>
-            </div>
-            <button id="btnGenerateSummary" class="btn btn-primary w-full mt-4">🤖 生成 AI 周报</button>
-          </div>
+        <div>
+          <h3 class="text-lg font-bold mb-3">📊 数据概览</h3>
+          <div class="space-y-3" id="sumStats"></div>
+          <button onclick="generateSummary()" id="btnSummary" class="btn-primary w-full mt-4">🤖 生成周报</button>
         </div>
         <div class="lg:col-span-2">
-          <div class="card p-6">
-            <h3 class="text-lg font-bold mb-4">📝 周报内容</h3>
-            <div id="summaryContent" class="empty-state">
-              <div style="font-size:48px;margin-bottom:8px">📄</div>
-              <p>点击左侧按钮生成 AI 周报</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- ======== Modal ======== -->
-  <div id="modalOverlay" class="modal-overlay hidden">
-    <div class="card w-full max-w-lg mx-4 animate-slideUp" style="max-height:90vh;overflow-y:auto">
-      <div class="p-6">
-        <div class="flex justify-between items-center mb-4">
-          <h3 class="text-lg font-bold" id="modalTitle">新增任务</h3>
-          <button id="btnCloseModal" class="btn btn-ghost text-lg">✕</button>
-        </div>
-        <input type="hidden" id="modalId">
-        <div class="space-y-4">
-          <div>
-            <label class="text-sm font-medium block mb-1" style="color:var(--text2)">标题 *</label>
-            <input type="text" id="modalTitle2" class="input" placeholder="输入任务标题">
-          </div>
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="text-sm font-medium block mb-1" style="color:var(--text2)">截止时间</label>
-              <input type="date" id="modalTime" class="input">
-            </div>
-            <div>
-              <label class="text-sm font-medium block mb-1" style="color:var(--text2)">状态</label>
-              <select id="modalStatus" class="input">
-                <option value="pending">待执行</option>
-                <option value="urgent">紧急</option>
-                <option value="today">今日</option>
-                <option value="follow">跟进</option>
-                <option value="done">已完成</option>
-              </select>
-            </div>
-          </div>
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="text-sm font-medium block mb-1" style="color:var(--text2)">优先级</label>
-              <select id="modalPriority" class="input">
-                <option value="normal">中</option>
-                <option value="high">高</option>
-                <option value="low">低</option>
-              </select>
-            </div>
-            <div>
-              <label class="text-sm font-medium block mb-1" style="color:var(--text2)">标签</label>
-              <input type="text" id="modalTags" class="input" placeholder="逗号分隔">
-            </div>
-          </div>
-        </div>
-        <div class="flex justify-end gap-3 mt-6">
-          <button id="btnCancelModal" class="btn btn-ghost">取消</button>
-          <button id="btnSaveModal" class="btn btn-primary">保存</button>
+          <h3 class="text-lg font-bold mb-3">📄 周报内容</h3>
+          <div id="summaryContent"><p class="text-gray-400 text-center py-12">点击生成 AI 周报</p></div>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="js/app-core.js"></script>
+  <!-- Modal -->
+  <div id="modal" class="modal-overlay hidden" onclick="if(event.target===this)closeModal()">
+    <div class="card p-6 w-full max-w-lg animate-slideIn" style="max-height:90vh;overflow-y:auto">
+      <h3 class="text-lg font-bold mb-4" id="modalTitle">新增任务</h3>
+      <input type="hidden" id="editId">
+      <div class="space-y-3">
+        <input id="formTitle" class="input-field" placeholder="任务标题 *">
+        <div class="grid grid-cols-2 gap-3">
+          <input type="date" id="formTime" class="input-field">
+          <select id="formStatus" class="input-field"><option value="pending">待执行</option><option value="urgent">紧急</option><option value="today">今日</option><option value="follow">跟进</option><option value="done">已完成</option></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <select id="formPriority" class="input-field"><option value="normal">中</option><option value="high">高</option><option value="low">低</option></select>
+          <input id="formTags" class="input-field" placeholder="标签（逗号分隔）">
+        </div>
+      </div>
+      <div class="flex gap-3 justify-end mt-6">
+        <button onclick="closeModal()" class="px-5 py-2 rounded-lg border text-sm">取消</button>
+        <button onclick="saveTask()" class="btn-primary text-sm">保存</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    // ==========================================
-    // 主应用逻辑
-    // ==========================================
-
-    let currentTab = 'dashboard';
+    let currentTab = 'list';
     let allTasks = [];
-    let selectedIds = new Set();
-    let chart = null;
-    let isDark = localStorage.getItem('darkMode') === '1';
+    let currentFilter = 'all';
+    let aiTasks = [];
 
-    // 初始化
-    document.addEventListener('DOMContentLoaded', async () => {
-      if (isDark) document.documentElement.classList.add('dark');
-      updateDarkBtn();
-      await Promise.all([loadTasks(), checkAI()]);
-      switchTab('dashboard');
-      bindEvents();
+    document.addEventListener('DOMContentLoaded', () => {
+      loadTasks();
+      checkAIStatus();
     });
 
-    function updateDarkBtn() {
-      document.getElementById('btnDarkMode').textContent = isDark ? '☀️' : '🌙';
+    async function checkAIStatus() {
+      try {
+        const r = await fetch('/api/config/status'); const d = await r.json();
+        document.getElementById('aiStatusLabel').textContent = d.aiConfigured ? '🤖 AI 已就绪' : '⚠ AI 未配置';
+      } catch(e) {}
     }
 
     async function loadTasks() {
       try {
-        const data = await API.tasks.list();
-        allTasks = data.tasks;
-        await loadStats();
-        if (currentTab === 'dashboard') renderDashboard();
-        if (currentTab === 'list') renderTaskList();
-        if (currentTab === 'summary') renderSummaryStats();
-      } catch (e) {
-        console.error('加载任务失败:', e);
-      }
+        const r = await fetch('/api/tasks'); const d = await r.json();
+        allTasks = d.tasks || [];
+        updateStats();
+        renderTasks();
+      } catch(e) { console.error(e); }
     }
 
-    async function loadStats() {
-      try {
-        const data = await API.tasks.stats();
-        const s = data.stats;
-        document.getElementById('statUrgent').textContent = s.urgent;
-        document.getElementById('statToday').textContent = s.today;
-        document.getElementById('statFollow').textContent = s.follow;
-        document.getElementById('statPending').textContent = s.pending;
-        document.getElementById('statDone').textContent = s.done;
-        document.getElementById('sumTotal').textContent = s.total;
-        document.getElementById('sumUrgent').textContent = s.urgent;
-        document.getElementById('sumToday').textContent = s.today;
-        document.getElementById('sumFollow').textContent = s.follow;
-        document.getElementById('sumDone').textContent = s.done;
-        // 完成率
-        const rate = s.total > 0 ? Math.round((s.done / s.total) * 100) : 0;
-        document.getElementById('completionRate').textContent = rate + '%';
-        const circle = document.getElementById('completionCircle');
-        const circumference = 2 * Math.PI * 50;
-        circle.setAttribute('stroke-dasharray', `${(rate/100)*circumference} ${circumference}`);
-      } catch (e) {}
+    function updateStats() {
+      const c = {urgent:0,today:0,follow:0,pending:0,done:0};
+      allTasks.forEach(t => { if(c[t.status]!==undefined) c[t.status]++; });
+      document.getElementById('sUrgent').textContent = c.urgent;
+      document.getElementById('sToday').textContent = c.today;
+      document.getElementById('sFollow').textContent = c.follow;
+      document.getElementById('sPending').textContent = c.pending;
+      document.getElementById('sDone').textContent = c.done;
     }
 
-    async function checkAI() {
-      try {
-        const data = await API.config.status();
-        const el = document.getElementById('aiStatus');
-        if (data.aiConfigured) {
-          el.textContent = '🤖 AI就绪';
-          el.className = 'text-xs px-2 py-1 rounded-full bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300';
-        } else {
-          el.textContent = '⚠ AI未配置';
-          el.className = 'text-xs px-2 py-1 rounded-full bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300';
-        }
-      } catch (e) {}
-    }
-
-    // ========== Tab 切换 ==========
-    function switchTab(tab) {
-      currentTab = tab;
-      document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
-      document.getElementById('pageDashboard').classList.toggle('hidden', tab !== 'dashboard');
-      document.getElementById('pageList').classList.toggle('hidden', tab !== 'list');
-      document.getElementById('pageAi').classList.toggle('hidden', tab !== 'ai');
-      document.getElementById('pageSummary').classList.toggle('hidden', tab !== 'summary');
-
-      if (tab === 'dashboard') renderDashboard();
-      if (tab === 'list') renderTaskList();
-      if (tab === 'summary') loadTasks();
-    }
-
-    // ========== 仪表盘 ==========
-    async function renderDashboard() {
-      try {
-        const data = await API.tasks.trends(30);
-        const ctx = document.getElementById('trendChart').getContext('2d');
-        if (chart) chart.destroy();
-
-        const labels = [];
-        for (let i = 30; i >= 0; i--) {
-          const d = new Date(); d.setDate(d.getDate() - i);
-          labels.push(`${d.getMonth()+1}/${d.getDate()}`);
-        }
-        const createdData = new Array(31).fill(0);
-        const completedData = new Array(31).fill(0);
-
-        data.trends.created.forEach(r => {
-          const idx = labels.findIndex(l => l === r.date.substring(5));
-          if (idx >= 0) createdData[idx] = r.count;
-        });
-        data.trends.completed.forEach(r => {
-          const idx = labels.findIndex(l => l === r.date.substring(5));
-          if (idx >= 0) completedData[idx] = r.count;
-        });
-
-        chart = new Chart(ctx, {
-          type: 'line',
-          data: {
-            labels,
-            datasets: [
-              { label: '新增任务', data: createdData, borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,0.1)', tension: 0.3, fill: true },
-              { label: '完成任务', data: completedData, borderColor: '#22c55e', backgroundColor: 'rgba(34,197,94,0.1)', tension: 0.3, fill: true }
-            ]
-          },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
-        });
-
-        // 标签云
-        const tagMap = {};
-        allTasks.forEach(t => {
-          if (t.tags) t.tags.split(',').forEach(tag => {
-            const key = tag.trim(); if (key) tagMap[key] = (tagMap[key] || 0) + 1;
-          });
-        });
-        const sorted = Object.entries(tagMap).sort((a,b) => b[1]-a[1]).slice(0, 20);
-        const maxCount = sorted[0] ? sorted[0][1] : 1;
-        document.getElementById('tagCloud').innerHTML = sorted.map(([tag, count]) => {
-          const size = 12 + (count / maxCount) * 12;
-          return `<span class="px-3 py-1 rounded-full text-sm" style="font-size:${size}px;background:var(--hover);color:var(--accent)">${Utils.escapeHtml(tag)}<span class="text-xs ml-1" style="color:var(--text2)">${count}</span></span>`;
-        }).join('') || '<span style="color:var(--text2)">暂无标签</span>';
-      } catch (e) {}
-    }
-
-    // ========== 任务列表 ==========
-    function renderTaskList() {
-      const search = document.getElementById('searchInput').value.toLowerCase();
-      const statusFilter = document.getElementById('filterStatus').value;
-      const priorityFilter = document.getElementById('filterPriority').value;
-
-      let tasks = allTasks.filter(t => {
-        if (search && !t.title.toLowerCase().includes(search) && !(t.tags||'').toLowerCase().includes(search)) return false;
-        if (statusFilter && t.status !== statusFilter) return false;
-        if (priorityFilter && t.priority !== priorityFilter) return false;
-        return true;
-      });
-
-      const tbody = document.getElementById('taskTableBody');
-      if (tasks.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="empty-state p-8"><div style="font-size:36px">📭</div><p>没有匹配的任务</p></td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = tasks.map(t => `
-        <tr class="task-row" style="border-bottom:1px solid var(--border);transition:background 0.15s"
-            onmouseenter="this.style.background='var(--hover)'" onmouseleave="this.style.background=''">
-          <td class="p-3"><input type="checkbox" class="checkbox-custom task-checkbox" data-id="${t.id}" ${selectedIds.has(t.id)?'checked':''}></td>
-          <td class="p-3">
-            <div class="font-medium">${Utils.escapeHtml(t.title)}</div>
-            <div class="text-xs mt-0.5" style="color:var(--text2)">${t.source||'manual'} · ${t.created_at?.substring(0,10)||''}</div>
-          </td>
-          <td class="p-3 hidden md:table-cell">
-            <span class="text-xs" style="color:${new Date(t.time)<new Date()?'var(--accent)':'var(--text2)'}">${Utils.relativeDate(t.time) || '-'}</span>
-          </td>
-          <td class="p-3">
-            <span class="text-xs px-2 py-0.5 rounded-full ${Utils.statusColor(t.status)}">${Utils.statusLabel(t.status)}</span>
-          </td>
-          <td class="p-3 hidden sm:table-cell">
-            <span class="text-xs">${t.priority==='high'?'🔴':t.priority==='low'?'🟢':'🟡'} ${t.priority}</span>
-          </td>
-          <td class="p-3 hidden lg:table-cell">
-            ${t.tags ? t.tags.split(',').slice(0,2).map(tag => `<span class="text-xs px-2 py-0.5 rounded-full mr-1" style="background:var(--hover)">${Utils.escapeHtml(tag.trim())}</span>`).join('') : '-'}
-          </td>
+    function renderTasks() {
+      let tasks = currentFilter === 'all' ? allTasks : allTasks.filter(t => t.status === currentFilter);
+      const tbody = document.getElementById('taskBody');
+      if (!tasks.length) { tbody.innerHTML = '<tr><td colspan="5" class="text-center p-8 text-gray-400">没有任务</td></tr>'; return; }
+      tbody.innerHTML = tasks.map(t => {
+        const stColor = {urgent:'bg-red-100 text-red-800',today:'bg-orange-100 text-orange-800',follow:'bg-blue-100 text-blue-800',pending:'bg-gray-100 text-gray-800',done:'bg-green-100 text-green-800'};
+        const stLabel = {urgent:'紧急',today:'今日',follow:'跟进',pending:'待执行',done:'已完成'};
+        return `<tr class="border-b hover:bg-gray-50 transition">
+          <td class="p-3"><div class="font-medium">${esc(t.title)}</div><div class="text-xs text-gray-400">${t.source||'manual'} · ${(t.created_at||'').substring(0,10)}</div></td>
+          <td class="p-3 whitespace-nowrap"><span class="text-xs ${new Date(t.time)<new Date()?'text-red-500':''}">${t.time||'-'}</span></td>
+          <td class="p-3"><span class="text-xs px-2 py-0.5 rounded-full ${stColor[t.status]||''}">${stLabel[t.status]||t.status}</span></td>
+          <td class="p-3"><span class="text-xs">${t.priority==='high'?'🔴 高':t.priority==='low'?'🟢 低':'🟡 中'}</span></td>
           <td class="p-3 text-right">
-            <button class="btn btn-ghost text-xs px-2" onclick="editTask(${t.id})">✏️</button>
-            <button class="btn btn-ghost text-xs px-2" onclick="toggleDone(${t.id})">${t.status==='done'?'↩':'✓'}</button>
-            <button class="btn btn-ghost text-xs px-2" onclick="deleteTask(${t.id})" style="color:#ef4444">🗑</button>
+            <button onclick="editTask(${t.id})" class="px-2 py-1 text-xs text-blue-600 hover:bg-blue-50 rounded">编辑</button>
+            <button onclick="toggleDone(${t.id})" class="px-2 py-1 text-xs ${t.status==='done'?'text-gray-600':'text-green-600'} hover:bg-gray-50 rounded">${t.status==='done'?'恢复':'完成'}</button>
+            <button onclick="deleteTask(${t.id})" class="px-2 py-1 text-xs text-red-600 hover:bg-red-50 rounded">删除</button>
           </td>
-        </tr>
-      `).join('');
-
-      updateBatchUI();
+        </tr>`;
+      }).join('');
     }
 
-    function updateBatchUI() {
-      const hasSelection = selectedIds.size > 0;
-      document.getElementById('btnBatchDone').classList.toggle('hidden', !hasSelection);
-      document.getElementById('btnBatchDel').classList.toggle('hidden', !hasSelection);
-      document.getElementById('batchCount').classList.toggle('hidden', !hasSelection);
-      document.getElementById('batchCount').textContent = hasSelection ? `选中 ${selectedIds.size} 项` : '';
+    function setFilter(f) {
+      currentFilter = f;
+      ['all','urgent','today','follow','pending','done'].forEach(s => {
+        const el = document.getElementById('filter' + s.charAt(0).toUpperCase()+s.slice(1));
+        if (el) el.style.background = f === s ? '#667eea' : ''; el.style.color = f === s ? 'white' : '';
+      });
+      renderTasks();
     }
 
-    // ========== 任务操作 ==========
-    async function editTask(id) {
-      const task = allTasks.find(t => t.id === id);
-      if (!task) return;
-      document.getElementById('modalId').value = id;
+    function esc(s) { if(!s) return ''; return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+    function openAddModal() { document.getElementById('modal').classList.remove('hidden'); document.getElementById('modalTitle').textContent='新增任务'; document.getElementById('editId').value=''; }
+    function closeModal() { document.getElementById('modal').classList.add('hidden'); document.getElementById('formTitle').value=''; document.getElementById('formTime').value=''; document.getElementById('formTags').value=''; }
+
+    function editTask(id) {
+      const t = allTasks.find(x => x.id === id); if (!t) return;
+      document.getElementById('editId').value = id;
       document.getElementById('modalTitle').textContent = '编辑任务';
-      document.getElementById('modalTitle2').value = task.title;
-      document.getElementById('modalTime').value = task.time || '';
-      document.getElementById('modalStatus').value = task.status;
-      document.getElementById('modalPriority').value = task.priority;
-      document.getElementById('modalTags').value = task.tags || '';
-      openModal();
-    }
-
-    async function toggleDone(id) {
-      const task = allTasks.find(t => t.id === id);
-      if (!task) return;
-      const newStatus = task.status === 'done' ? 'pending' : 'done';
-      try {
-        await API.tasks.update(id, { status: newStatus });
-        task.status = newStatus;
-        renderTaskList();
-        loadStats();
-        Toast.show(newStatus === 'done' ? '已标记为完成 ✓' : '已恢复为待办', 'success');
-      } catch (e) { Toast.show(e.message, 'error'); }
-    }
-
-    async function deleteTask(id) {
-      if (!confirm('确定删除这条任务？')) return;
-      try {
-        await API.tasks.del(id);
-        allTasks = allTasks.filter(t => t.id !== id);
-        selectedIds.delete(id);
-        renderTaskList();
-        loadStats();
-        Toast.show('已删除', 'success');
-      } catch (e) { Toast.show(e.message, 'error'); }
+      document.getElementById('formTitle').value = t.title;
+      document.getElementById('formTime').value = t.time || '';
+      document.getElementById('formStatus').value = t.status;
+      document.getElementById('formPriority').value = t.priority;
+      document.getElementById('formTags').value = t.tags || '';
+      document.getElementById('modal').classList.remove('hidden');
     }
 
     async function saveTask() {
-      const id = document.getElementById('modalId').value;
+      const id = document.getElementById('editId').value;
       const data = {
-        title: document.getElementById('modalTitle2').value.trim(),
-        time: document.getElementById('modalTime').value || null,
-        status: document.getElementById('modalStatus').value,
-        priority: document.getElementById('modalPriority').value,
-        tags: document.getElementById('modalTags').value.trim() || null
+        title: document.getElementById('formTitle').value.trim(),
+        time: document.getElementById('formTime').value || null,
+        status: document.getElementById('formStatus').value,
+        priority: document.getElementById('formPriority').value,
+        tags: document.getElementById('formTags').value.trim() || null
       };
-      if (!data.title) return Toast.show('标题不能为空', 'warn');
-
+      if (!data.title) return alert('标题不能为空');
       try {
-        if (id) {
-          await API.tasks.update(parseInt(id), data);
-          const idx = allTasks.findIndex(t => t.id === parseInt(id));
-          if (idx >= 0) Object.assign(allTasks[idx], data, { updated_at: new Date().toISOString() });
-        } else {
-          const res = await API.tasks.add(data);
-          allTasks.unshift(res.task);
-        }
-        closeModal();
-        renderTaskList();
-        loadStats();
-        Toast.show(id ? '已更新' : '已添加', 'success');
-      } catch (e) { Toast.show(e.message, 'error'); }
+        const url = id ? `/api/tasks/${id}` : '/api/tasks';
+        await fetch(url, {method: id?'PUT':'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)});
+        closeModal(); loadTasks();
+      } catch(e) { alert(e.message); }
     }
 
-    async function batchDone() {
-      if (selectedIds.size === 0) return;
-      try {
-        await API.tasks.batchStatus([...selectedIds], 'done');
-        allTasks.forEach(t => { if (selectedIds.has(t.id)) t.status = 'done'; });
-        selectedIds.clear();
-        renderTaskList();
-        loadStats();
-        Toast.show(`已完成 ${selectedIds.size} 条任务`, 'success');
-      } catch (e) { Toast.show(e.message, 'error'); }
+    async function toggleDone(id) {
+      const t = allTasks.find(x => x.id === id); if (!t) return;
+      await fetch(`/api/tasks/${id}`, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({status: t.status==='done'?'pending':'done'})});
+      loadTasks();
     }
 
-    async function batchDelete() {
-      if (selectedIds.size === 0) return;
-      if (!confirm(`确定批量删除 ${selectedIds.size} 条任务？`)) return;
-      try {
-        await API.tasks.batchDelete([...selectedIds]);
-        allTasks = allTasks.filter(t => !selectedIds.has(t.id));
-        selectedIds.clear();
-        renderTaskList();
-        loadStats();
-        Toast.show('批量删除完成', 'success');
-      } catch (e) { Toast.show(e.message, 'error'); }
-    }
+    async function deleteTask(id) { if (!confirm('确定删除？')) return; await fetch(`/api/tasks/${id}`, {method:'DELETE'}); loadTasks(); }
 
-    function openModal() {
-      document.getElementById('modalOverlay').classList.remove('hidden');
-    }
-    function closeModal() {
-      document.getElementById('modalOverlay').classList.add('hidden');
-      document.getElementById('modalId').value = '';
-      document.getElementById('modalTitle').textContent = '新增任务';
-      document.getElementById('modalTitle2').value = '';
-      document.getElementById('modalTime').value = '';
-      document.getElementById('modalStatus').value = 'pending';
-      document.getElementById('modalPriority').value = 'normal';
-      document.getElementById('modalTags').value = '';
-    }
+    // Tab
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentTab = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab===currentTab));
+        document.getElementById('pageList').classList.toggle('hidden', currentTab!=='list');
+        document.getElementById('pageAi').classList.toggle('hidden', currentTab!=='ai');
+        document.getElementById('pageSummary').classList.toggle('hidden', currentTab!=='summary');
+        if (currentTab==='summary') loadSummaryStats();
+      });
+    });
 
-    // ========== AI 提取 ==========
-    let aiResults = [];
-
-    async function extractText() {
+    // AI 文本提取
+    async function extractFromText() {
       const text = document.getElementById('aiText').value.trim();
-      if (!text) return Toast.show('请输入文本', 'warn');
-      const btn = document.getElementById('btnTextExtract');
-      btn.disabled = true; btn.textContent = '⏳ 提取中...';
+      if (!text) return alert('请输入文本');
+      const btn = document.getElementById('btnTextExtract'); btn.disabled = true; btn.textContent = '提取中...';
       try {
-        const data = await API.ai.extractText(text);
-        aiResults = data.tasks;
+        const r = await fetch('/api/ai/extract-text', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({text})});
+        const d = await r.json();
+        aiTasks = d.tasks || [];
         renderAiResults();
-        Toast.show(`提取到 ${data.tasks.length} 条待办`, 'success');
-      } catch (e) { Toast.show(e.message, 'error'); }
+      } catch(e) { alert(e.message); }
       finally { btn.disabled = false; btn.textContent = '🤖 AI 提取待办'; }
     }
 
-    async function extractImage() {
-      const file = document.getElementById('imageInput').files[0];
-      if (!file) return Toast.show('请选择图片', 'warn');
-      const btn = document.getElementById('btnImageExtract');
-      btn.disabled = true; btn.textContent = '⏳ 识别中...';
+    // AI 图片识别
+    function handleFile(input) {
+      if (input.files[0]) {
+        const r = new FileReader(); r.onload = e => {
+          document.getElementById('previewImg').src = e.target.result;
+          document.getElementById('imgPreview').classList.remove('hidden');
+        }; r.readAsDataURL(input.files[0]);
+      }
+    }
+
+    document.addEventListener('paste', e => {
+      if (currentTab !== 'ai') return;
+      for (const item of (e.clipboardData?.items||[])) {
+        if (item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          const r = new FileReader(); r.onload = ev => {
+            document.getElementById('previewImg').src = ev.target.result;
+            document.getElementById('imgPreview').classList.remove('hidden');
+          }; r.readAsDataURL(file);
+          const dt = new DataTransfer(); dt.items.add(file);
+          document.getElementById('imgInput').files = dt.files;
+          break;
+        }
+      }
+    });
+
+    async function extractFromImage() {
+      const f = document.getElementById('imgInput').files[0];
+      if (!f) return alert('请选择图片');
+      const btn = document.getElementById('btnImgExtract'); btn.disabled = true; btn.textContent = '识别中...';
       try {
-        const reader = new FileReader();
-        const base64 = await new Promise((resolve) => { reader.onload = () => resolve(reader.result); reader.readAsDataURL(file); });
-        const data = await API.ai.extractImage(base64, file.type);
-        aiResults = data.tasks;
+        const r = new FileReader();
+        const base64 = await new Promise(res => { r.onload = () => res(r.result); r.readAsDataURL(f); });
+        const data = await fetch('/api/ai/extract-image-base64', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({image:base64, mimeType:f.type})});
+        const d = await data.json();
+        aiTasks = d.tasks || [];
         renderAiResults();
-        Toast.show(`识别到 ${data.tasks.length} 条待办`, 'success');
-      } catch (e) { Toast.show(e.message, 'error'); }
-      finally { btn.disabled = false; btn.textContent = '🔍 识别图片内容'; }
+      } catch(e) { alert(e.message); }
+      finally { btn.disabled = false; btn.textContent = '🔍 识别内容'; }
     }
 
     function renderAiResults() {
-      const container = document.getElementById('aiResults');
-      const btn = document.getElementById('btnAddAllAi');
-      if (aiResults.length === 0) {
-        container.innerHTML = `<div class="empty-state"><div style="font-size:48px">🤷</div><p>未提取到待办事项</p></div>`;
-        btn.classList.add('hidden');
-        return;
-      }
-      container.innerHTML = aiResults.map((t, i) => `
-        <div class="flex items-center justify-between p-3 mb-2 rounded-lg animate-slideUp" style="background:var(--hover)">
-          <div class="flex-1">
-            <div class="font-medium text-sm">${Utils.escapeHtml(t.title)}</div>
-            <div class="flex gap-2 mt-1">
-              <span class="text-xs" style="color:var(--text2)">⏰ ${t.time||'未指定'}</span>
-              <span class="text-xs px-1.5 rounded ${Utils.statusColor(t.status)}">${Utils.statusLabel(t.status)}</span>
-            </div>
-          </div>
-          <button class="btn btn-primary text-xs px-3" onclick="addSingleAi(${i})">+ 添加</button>
-        </div>
-      `).join('');
+      const c = document.getElementById('aiResults');
+      const btn = document.getElementById('btnAddAll');
+      if (!aiTasks.length) { c.innerHTML = '<p class="text-gray-400 text-center py-12">未提取到待办</p>'; btn.classList.add('hidden'); return; }
+      c.innerHTML = aiTasks.map((t,i) => `<div class="flex items-center justify-between p-3 mb-2 bg-gray-50 rounded-lg">
+        <div><div class="font-medium text-sm">${esc(t.title)}</div><div class="text-xs text-gray-400 mt-1">⏰ ${t.time||'未指定'} · ${t.status}</div></div>
+        <button onclick="addOneAi(${i})" class="btn-primary text-xs px-3">+ 添加</button>
+      </div>`).join('');
       btn.classList.remove('hidden');
     }
 
-    async function addSingleAi(index) {
-      const task = aiResults[index];
-      try {
-        await API.tasks.add({ ...task, source: 'ai' });
-        aiResults.splice(index, 1);
-        renderAiResults();
-        await loadTasks();
-        Toast.show('已添加', 'success');
-      } catch (e) { Toast.show(e.message, 'error'); }
+    async function addOneAi(i) {
+      try { await fetch('/api/tasks', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({...aiTasks[i], source:'ai'})}); aiTasks.splice(i,1); renderAiResults(); loadTasks(); }
+      catch(e) { alert(e.message); }
     }
 
-    async function addAllAi() {
-      try {
-        await API.tasks.batchAdd(aiResults.map(t => ({...t, source: 'ai'})));
-        const count = aiResults.length;
-        aiResults = [];
-        renderAiResults();
-        await loadTasks();
-        Toast.show(`已添加 ${count} 条`, 'success');
-      } catch (e) { Toast.show(e.message, 'error'); }
+    async function addAllAiTasks() {
+      if (!aiTasks.length) return;
+      try { await fetch('/api/tasks/batch', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({tasks:aiTasks.map(t=>({...t,source:'ai'}))})});
+        aiTasks = []; renderAiResults(); loadTasks(); }
+      catch(e) { alert(e.message); }
     }
 
-    // ========== AI 周报 ==========
-    function renderSummaryStats() {
-      loadStats();
+    // 周报
+    function loadSummaryStats() {
+      const c = {urgent:0,today:0,follow:0,pending:0,done:0,total:0};
+      allTasks.forEach(t => { if(c[t.status]!==undefined) c[t.status]++; c.total++; });
+      document.getElementById('sumStats').innerHTML = `
+        <div class="flex justify-between"><span>总任务</span><span class="font-bold">${c.total}</span></div>
+        <div class="flex justify-between"><span>紧急</span><span class="font-bold text-red-500">${c.urgent}</span></div>
+        <div class="flex justify-between"><span>今日</span><span class="font-bold text-orange-500">${c.today}</span></div>
+        <div class="flex justify-between"><span>跟进</span><span class="font-bold text-blue-500">${c.follow}</span></div>
+        <div class="flex justify-between"><span>已完成</span><span class="font-bold text-green-500">${c.done}</span></div>`;
     }
 
     async function generateSummary() {
-      const btn = document.getElementById('btnGenerateSummary');
-      btn.disabled = true; btn.textContent = '⏳ 生成中...';
+      const btn = document.getElementById('btnSummary'); btn.disabled = true; btn.textContent = '生成中...';
       try {
-        const data = await API.ai.summary();
-        const r = data.report;
-        document.getElementById('summaryContent').innerHTML = `
-          <div class="animate-slideUp space-y-4">
-            <div class="card p-4" style="background:var(--hover)">
-              <h4 class="font-bold mb-2">📋 整体概况</h4>
-              <p class="text-sm" style="color:var(--text2)">${Utils.escapeHtml(r.overview)}</p>
-            </div>
-            <div class="card p-4" style="background:var(--hover)">
-              <h4 class="font-bold mb-2">⭐ 重点事项</h4>
-              <ul class="list-disc pl-5 text-sm space-y-1">${(r.highlights||[]).map(h=>`<li>${Utils.escapeHtml(h)}</li>`).join('')}</ul>
-            </div>
-            <div class="card p-4" style="background:var(--hover)">
-              <h4 class="font-bold mb-2">⚠️ 风险预警</h4>
-              <ul class="list-disc pl-5 text-sm space-y-1" style="color:#ef4444">${(r.risks||[]).map(h=>`<li>${Utils.escapeHtml(h)}</li>`).join('')}</ul>
-            </div>
-            <div class="card p-4" style="background:var(--hover)">
-              <h4 class="font-bold mb-2">💡 建议</h4>
-              <ul class="list-disc pl-5 text-sm space-y-1">${(r.suggestions||[]).map(h=>`<li>${Utils.escapeHtml(h)}</li>`).join('')}</ul>
-            </div>
-            <div class="card p-4" style="background:var(--hover)">
-              <h4 class="font-bold mb-2">📅 下周计划</h4>
-              <ul class="list-disc pl-5 text-sm space-y-1">${(r.nextWeek||[]).map(h=>`<li>${Utils.escapeHtml(h)}</li>`).join('')}</ul>
-            </div>
-            <div class="text-center py-2">
-              <span class="text-lg font-bold" style="color:var(--accent)">完成率: ${r.completionRate||'--'}</span>
-            </div>
-          </div>`;
-      } catch (e) { Toast.show(e.message, 'error'); }
-      finally { btn.disabled = false; btn.textContent = '🤖 生成 AI 周报'; }
+        const r = await fetch('/api/ai/summary', {method:'POST'}); const d = await r.json();
+        if (!d.success) return alert(d.error);
+        const s = d.report;
+        document.getElementById('summaryContent').innerHTML = `<div class="space-y-4">
+          <div class="bg-gray-50 p-4 rounded-lg"><h4 class="font-bold mb-1">📋 概况</h4><p class="text-sm text-gray-600">${esc(s.overview)}</p></div>
+          <div class="bg-gray-50 p-4 rounded-lg"><h4 class="font-bold mb-1">⭐ 重点</h4><ul class="list-disc pl-5 text-sm">${(s.highlights||[]).map(h=>`<li>${esc(h)}</li>`).join('')}</ul></div>
+          <div class="bg-gray-50 p-4 rounded-lg"><h4 class="font-bold mb-1">⚠️ 风险</h4><ul class="list-disc pl-5 text-sm text-red-600">${(s.risks||[]).map(h=>`<li>${esc(h)}</li>`).join('')}</ul></div>
+          <div class="bg-gray-50 p-4 rounded-lg"><h4 class="font-bold mb-1">💡 建议</h4><ul class="list-disc pl-5 text-sm">${(s.suggestions||[]).map(h=>`<li>${esc(h)}</li>`).join('')}</ul></div>
+          <div class="bg-gray-50 p-4 rounded-lg"><h4 class="font-bold mb-1">📅 下周</h4><ul class="list-disc pl-5 text-sm">${(s.nextWeek||[]).map(h=>`<li>${esc(h)}</li>`).join('')}</ul></div>
+          <div class="text-center text-lg font-bold text-purple-600">完成率: ${s.completionRate||'--'}</div></div>`;
+      } catch(e) { alert(e.message); }
+      finally { btn.disabled = false; btn.textContent = '🤖 生成周报'; }
     }
 
-    // ========== 事件绑定 ==========
-    function bindEvents() {
-      // Tab 切换
-      document.querySelectorAll('.tab').forEach(tab => {
-        tab.addEventListener('click', () => switchTab(tab.dataset.tab));
-      });
-
-      // 暗色模式
-      document.getElementById('btnDarkMode').addEventListener('click', () => {
-        isDark = !isDark;
-        document.documentElement.classList.toggle('dark', isDark);
-        localStorage.setItem('darkMode', isDark ? '1' : '0');
-        updateDarkBtn();
-      });
-
-      // 搜索筛选
-      document.getElementById('searchInput').addEventListener('input', Utils.debounce(renderTaskList, 300));
-      document.getElementById('filterStatus').addEventListener('change', renderTaskList);
-      document.getElementById('filterPriority').addEventListener('change', renderTaskList);
-
-      // 全选
-      document.getElementById('selectAll').addEventListener('change', (e) => {
-        const rows = document.querySelectorAll('.task-checkbox');
-        rows.forEach(cb => {
-          const id = parseInt(cb.dataset.id);
-          if (e.target.checked) selectedIds.add(id); else selectedIds.delete(id);
-          cb.checked = e.target.checked;
-        });
-        updateBatchUI();
-      });
-
-      // 复选框代理
-      document.getElementById('taskTableBody').addEventListener('change', (e) => {
-        if (e.target.classList.contains('task-checkbox')) {
-          const id = parseInt(e.target.dataset.id);
-          if (e.target.checked) selectedIds.add(id); else selectedIds.delete(id);
-          updateBatchUI();
-        }
-      });
-
-      // Modal
-      document.getElementById('btnAddTask').addEventListener('click', () => { document.getElementById('modalTitle').textContent = '新增任务'; openModal(); });
-      document.getElementById('btnCloseModal').addEventListener('click', closeModal);
-      document.getElementById('btnCancelModal').addEventListener('click', closeModal);
-      document.getElementById('btnSaveModal').addEventListener('click', saveTask);
-      document.getElementById('modalOverlay').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeModal(); });
-
-      // 批量操作
-      document.getElementById('btnBatchDone').addEventListener('click', batchDone);
-      document.getElementById('btnBatchDel').addEventListener('click', batchDelete);
-
-      // AI 提取
-      document.getElementById('btnTextExtract').addEventListener('click', extractText);
-      document.getElementById('btnImageExtract').addEventListener('click', extractImage);
-      document.getElementById('btnAddAllAi').addEventListener('click', addAllAi);
-
-      // 图片上传
-      const dropZone = document.getElementById('imageDropZone');
-      const imageInput = document.getElementById('imageInput');
-      dropZone.addEventListener('click', () => imageInput.click());
-      imageInput.addEventListener('change', (e) => {
-        if (e.target.files[0]) {
-          const reader = new FileReader();
-          reader.onload = (ev) => {
-            document.getElementById('previewImg').src = ev.target.result;
-            document.getElementById('imagePreview').classList.remove('hidden');
-          };
-          reader.readAsDataURL(e.target.files[0]);
-        }
-      });
-      // 拖拽
-      dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.style.borderColor = 'var(--accent)'; });
-      dropZone.addEventListener('dragleave', () => { dropZone.style.borderColor = 'var(--border)'; });
-      dropZone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        dropZone.style.borderColor = 'var(--border)';
-        const file = e.dataTransfer.files[0];
-        if (file && file.type.startsWith('image/')) {
-          imageInput.files = e.dataTransfer.files;
-          const reader = new FileReader();
-          reader.onload = (ev) => {
-            document.getElementById('previewImg').src = ev.target.result;
-            document.getElementById('imagePreview').classList.remove('hidden');
-          };
-          reader.readAsDataURL(file);
-        }
-      });
-      // Ctrl+V 粘贴
-      document.addEventListener('paste', (e) => {
-        if (currentTab !== 'ai') return;
-        const items = e.clipboardData?.items;
-        if (!items) return;
-        for (const item of items) {
-          if (item.type.startsWith('image/')) {
-            e.preventDefault();
-            const file = item.getAsFile();
-            const dt = new DataTransfer();
-            dt.items.add(file);
-            imageInput.files = dt.files;
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-              document.getElementById('previewImg').src = ev.target.result;
-              document.getElementById('imagePreview').classList.remove('hidden');
-            };
-            reader.readAsDataURL(file);
-            break;
-          }
-        }
-      });
-
-      // AI 周报
-      document.getElementById('btnGenerateSummary').addEventListener('click', generateSummary);
-
-      // 键盘快捷键
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closeModal();
-        if (e.ctrlKey || e.metaKey) {
-          if (e.key === 'k') { e.preventDefault(); document.getElementById('searchInput').focus(); switchTab('list'); }
-          if (e.key === '1') { e.preventDefault(); switchTab('dashboard'); }
-          if (e.key === '2') { e.preventDefault(); switchTab('list'); }
-          if (e.key === '3') { e.preventDefault(); switchTab('ai'); }
-          if (e.key === '4') { e.preventDefault(); switchTab('summary'); }
-        }
-      });
-    }
-
-    // 暴露全局函数供HTML onclick使用
-    window.editTask = editTask;
-    window.toggleDone = toggleDone;
-    window.deleteTask = deleteTask;
-    window.addSingleAi = addSingleAi;
-
-    // ========== 浏览器通知 ==========
-    async function requestNotificationPermission() {
-      if (!('Notification' in window)) return;
-      if (Notification.permission === 'default') {
-        Notification.requestPermission();
-      }
-    }
-
-    function checkDueTasks() {
-      if (!('Notification' in window) || Notification.permission !== 'granted') return;
-      const now = new Date();
-      const checkDate = `${now.getFullYear()}-${Utils.pad2(now.getMonth()+1)}-${Utils.pad2(now.getDate())}`;
-
-      const urgentTasks = allTasks.filter(t =>
-        t.status === 'urgent' && t.time && t.time <= checkDate + ' 23:59'
-      );
-      const todayDue = allTasks.filter(t =>
-        (t.status === 'today' || t.status === 'urgent') && t.time === checkDate
-      );
-
-      const notifyTasks = [...urgentTasks, ...todayDue].slice(0, 5);
-      notifyTasks.forEach(t => {
-        const n = new Notification('📌 待办提醒', {
-          body: t.title,
-          icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">🧠</text></svg>',
-          tag: `task-${t.id}`,
-          requireInteraction: t.status === 'urgent'
-        });
-        n.onclick = () => { window.focus(); switchTab('list'); };
-      });
-    }
-
-    requestNotificationPermission();
-    setInterval(async () => { await loadTasks(); checkDueTasks(); }, 5 * 60 * 1000);
-    setTimeout(() => checkDueTasks(), 3000);
+    function refreshData() { loadTasks(); }
   </script>
 </body>
 </html>
